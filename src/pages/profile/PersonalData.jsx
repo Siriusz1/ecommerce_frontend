@@ -12,7 +12,7 @@ export default function PersonalData() {
 
   useEffect(() => {
     let cancelled = false
-    getProfile({ email: user.email }).then((result) => {
+    getProfile({ id: user.id }).then((result) => {
       if (cancelled) return
       // NOT_FOUND = a sessão guardada no navegador não existe mais no "servidor": volta para o login.
       if (result.ok) setProfile(result.profile)
@@ -21,7 +21,7 @@ export default function PersonalData() {
     return () => {
       cancelled = true
     }
-  }, [user.email, signOut])
+  }, [user.id, signOut])
 
   if (!profile) return null
 

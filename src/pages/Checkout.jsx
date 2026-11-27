@@ -13,7 +13,7 @@ import Header from '../components/header/Header'
 import SectionHeading from '../components/SectionHeading'
 import { useAuth } from '../context/useAuth'
 import { useCart } from '../context/useCart'
-import { SHIPPING_PRICE } from '../data/checkout'
+import { shippingFor } from '../data/checkout'
 import { getCheckoutData, saveCheckoutData } from '../services/checkoutData'
 import { PIX_EXPIRY_MS } from '../utils/pix'
 
@@ -48,7 +48,8 @@ export default function Checkout() {
   if (finished) return null
   if (selectedItems.length === 0) return <Navigate to="/sacola" replace />
 
-  const total = subtotal - discount + SHIPPING_PRICE
+  const shipping = shippingFor(subtotal)
+  const total = subtotal - discount + shipping
 
   const saveAddress = (address) => {
     setAddresses((current) =>
@@ -103,7 +104,7 @@ export default function Checkout() {
       paymentLabel: isPix ? 'Pix à vista' : card.installments > 1 ? `Cartão de crédito em ${card.installments}x` : 'Cartão de crédito à vista',
       total,
       productsTotal: subtotal,
-      shipping: SHIPPING_PRICE,
+      shipping,
       discount,
       couponCode,
       itemCount: selectedCount,
@@ -202,7 +203,7 @@ export default function Checkout() {
               <OrderSummary
                 itemCount={selectedCount}
                 productsTotal={subtotal}
-                shipping={SHIPPING_PRICE}
+                shipping={shipping}
                 discount={discount}
                 couponCode={couponCode}
                 total={total}

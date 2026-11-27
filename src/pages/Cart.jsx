@@ -18,7 +18,7 @@ export default function Cart() {
     useCart()
   const { user } = useAuth()
   // A conta de administrador vai até a sacola (pode montá-la), mas não compra: daqui em diante só clientes.
-  const isAdmin = Boolean(user?.email) && isAdminAccount(user.email)
+  const isAdmin = isAdminAccount(user)
   const cannotCheckout = selectedCount === 0 || isAdmin
 
   return (

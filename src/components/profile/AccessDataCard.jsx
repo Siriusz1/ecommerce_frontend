@@ -49,7 +49,7 @@ export default function AccessDataCard({ profile, onProfileChange, emailLocked =
     setEmailErrors(errors)
     if (Object.keys(errors).length > 0) return
 
-    const result = await changeEmail({ email: user.email, password: emails.password, newEmail: next })
+    const result = await changeEmail({ id: user.id, password: emails.password, newEmail: next })
     if (!result.ok) {
       if (result.reason === 'WRONG_PASSWORD') return setEmailErrors({ password: messages.currentPasswordWrong })
       if (result.reason === 'EMAIL_TAKEN') return setEmailErrors({ next: messages.emailTaken })
@@ -89,7 +89,7 @@ export default function AccessDataCard({ profile, onProfileChange, emailLocked =
     if (Object.keys(errors).length > 0) return
 
     const result = await changePassword({
-      email: user.email,
+      id: user.id,
       currentPassword: passwords.current,
       newPassword: passwords.next,
     })

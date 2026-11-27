@@ -52,7 +52,7 @@ export default function Register() {
     }
     // Conta criada = já entrou (sem passar pelo login) e volta para a última tela de antes de começar o cadastro/login
     // (`from`: o botão "Login" da navbar e a barreira do checkout o informam); sem isso, a Home.
-    signIn({ name: name.trim(), email })
+    signIn({ id: result.id, name: result.name, email: result.email, role: result.role })
     navigate(state?.from ?? '/', { replace: true })
   }
 

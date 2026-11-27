@@ -7,6 +7,7 @@ export const messages = {
   emailNotFound:
     "O e-mail informado não possui cadastro. Clique em 'Não tenho conta cadastrada' para realizar o cadastro.",
   wrongPassword: 'Senha incorreta. Por favor, tente novamente ou clique em “Esqueci minha senha”.',
+  invalidCredentials: 'E-mail ou senha inválidos. Verifique os dados e tente novamente.',
   nameIncomplete: 'Digite nome e sobrenome',
   passwordTooShort: 'Sua senha não possui a quantidade de caracteres necessários. Digite uma senha válida.',
   passwordsDiffer: 'As senhas não são iguais. Por favor, tente novamente.',

@@ -14,6 +14,6 @@ export default function RequireAuth({ children, blockAdmin = false }) {
   if (!user?.email) {
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search, needsAccount: true }} />
   }
-  if (blockAdmin && isAdminAccount(user.email)) return <Navigate to="/sacola" replace />
+  if (blockAdmin && isAdminAccount(user)) return <Navigate to="/sacola" replace />
   return children
 }

@@ -53,7 +53,7 @@ export default function PersonalDataCard({ profile, onProfileChange }) {
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
 
-    const result = await updateProfile({ email: user.email, changes })
+    const result = await updateProfile({ id: user.id, changes })
     if (!result.ok) {
       signOut() // o usuário deixou de existir no servidor: sessão inválida
       return

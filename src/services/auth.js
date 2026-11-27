@@ -1,92 +1,101 @@
-// STUB de autenticação e perfil: não existe API ainda, então os "usuários cadastrados" vivem só em memória.
-//
-// Serve para que todas as telas do Figma (erros de login, perfil, troca de senha...) possam ser
-// alcançadas de verdade. Ao recarregar a página, os cadastros somem (de propósito: assim nenhuma
-// senha fica gravada no navegador). Para integrar com o backend, basta reimplementar estas funções
-// mantendo o formato de retorno: `{ ok: true, ... }` ou `{ ok: false, reason }`.
+import { api, ApiError } from './api'
+import { toUser } from './adapters'
 
-import { clearCheckoutData, moveCheckoutData } from './checkoutData'
+// Sessão real: o login guarda o usuário num cookie JSESSIONID (HttpOnly) no backend. Aqui só
+// traduzimos as chamadas para o contrato `{ ok: true, ... } | { ok: false, reason }` que as
+// telas já esperam. O backend chaveia o usuário pelo `id` numérico — por isso o login guarda
+// esse id na sessão do front (AuthProvider) e as demais funções recebem `{ id }`.
 
-const users = new Map() // e-mail em minúsculas -> { name, email, password, phone, cpf, role }
-
-const normalize = (email) => email.trim().toLowerCase()
-
-// Conta do painel administrativo (/admin). Ela existe desde o início e não se cadastra pela tela de cadastro: os outros
-// administradores só podem ser criados direto no banco de dados (é o que diz o Figma). `role` separa quem é admin.
-export const ADMIN_EMAIL = 'admin@gmail.com'
-users.set(ADMIN_EMAIL, { name: 'Administrador', email: ADMIN_EMAIL, password: 'admin', phone: '', cpf: '', role: 'admin' })
-
-export const isAdminEmail = (email = '') => normalize(email) === ADMIN_EMAIL
-// A barreira das telas de admin consulta isto (e não só o que a sessão guardou no navegador).
-export const isAdminAccount = (email) => users.get(normalize(email ?? ''))?.role === 'admin'
-
-// Nunca devolve a senha para a interface.
-const publicProfile = ({ name, email, phone, cpf }) => ({ name, email, phone, cpf })
-
+// O cadastro cria a conta e já entra: o backend não abre sessão no cadastro, então fazemos o
+// login em seguida para preservar o fluxo de "criou a conta e já está logado".
 export async function register({ name, email, password }) {
-  const key = normalize(email)
-  if (users.has(key)) return { ok: false, reason: 'EMAIL_TAKEN' }
-  users.set(key, { name, email: email.trim(), password, phone: '', cpf: '', role: 'customer' })
-  clearCheckoutData(email) // conta nova: nenhum endereço ou cartão herdado
-  return { ok: true }
+  try {
+    await api.post('/usuarios', { nome: name, email, senha: password })
+    return await login({ email, password })
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409) return { ok: false, reason: 'EMAIL_TAKEN' }
+    return { ok: false, reason: 'ERROR' }
+  }
 }
 
 export async function login({ email, password }) {
-  const user = users.get(normalize(email))
-  if (!user) return { ok: false, reason: 'EMAIL_NOT_FOUND' }
-  if (user.password !== password) return { ok: false, reason: 'WRONG_PASSWORD' }
-  return { ok: true, name: user.name, email: user.email, role: user.role }
-}
-
-export async function requestPasswordReset({ email }) {
-  if (!users.has(normalize(email))) return { ok: false, reason: 'EMAIL_NOT_FOUND' }
-  // Aqui o backend real enviaria o e-mail de recuperação.
-  return { ok: true }
-}
-
-export async function getProfile({ email }) {
-  const user = users.get(normalize(email))
-  // NOT_FOUND também acontece com a sessão antiga depois de recarregar a página (o stub esquece tudo).
-  if (!user) return { ok: false, reason: 'NOT_FOUND' }
-  return { ok: true, profile: publicProfile(user) }
-}
-
-// `changes` pode ter name, phone e/ou email (trocar o e-mail muda a chave do usuário).
-export async function updateProfile({ email, changes }) {
-  const user = users.get(normalize(email))
-  if (!user) return { ok: false, reason: 'NOT_FOUND' }
-  if (user.role === 'admin') return { ok: false, reason: 'FORBIDDEN' } // a conta de administrador só muda de senha
-
-  const next = { ...user, ...changes }
-  if (normalize(next.email) !== normalize(user.email)) {
-    if (users.has(normalize(next.email))) return { ok: false, reason: 'EMAIL_TAKEN' }
-    users.delete(normalize(user.email))
-    moveCheckoutData(user.email, next.email) // endereços e cartões salvos acompanham o novo e-mail
+  try {
+    const user = await api.post('/usuarios/login', { email, senha: password })
+    return {
+      ok: true,
+      id: user.id,
+      name: user.nome,
+      email: user.email,
+      role: user.administrador ? 'admin' : 'customer',
+    }
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) return { ok: false, reason: 'INVALID_CREDENTIALS' }
+    return { ok: false, reason: 'ERROR' }
   }
-  users.set(normalize(next.email), next)
-  return { ok: true, profile: publicProfile(next) }
 }
 
-// Troca o e-mail (que é a chave do usuário) exigindo a senha atual: é a confirmação da ação.
-export async function changeEmail({ email, password, newEmail }) {
-  const user = users.get(normalize(email))
-  if (!user) return { ok: false, reason: 'NOT_FOUND' }
-  if (user.role === 'admin') return { ok: false, reason: 'FORBIDDEN' }
-  if (user.password !== password) return { ok: false, reason: 'WRONG_PASSWORD' }
-  return updateProfile({ email, changes: { email: newEmail.trim() } })
-}
-
-export async function changePassword({ email, currentPassword, newPassword }) {
-  const user = users.get(normalize(email))
-  if (!user) return { ok: false, reason: 'NOT_FOUND' }
-  if (user.password !== currentPassword) return { ok: false, reason: 'WRONG_PASSWORD' }
-  user.password = newPassword
+// Sem backend de e-mail ainda: mantém o stub.
+export async function requestPasswordReset() {
   return { ok: true }
 }
 
-export async function deleteAccount({ email }) {
-  if (users.get(normalize(email))?.role === 'admin') return { ok: false, reason: 'FORBIDDEN' } // o administrador não apaga a conta
-  users.delete(normalize(email))
-  clearCheckoutData(email)
-  return { ok: true }
+export async function getProfile({ id }) {
+  try {
+    return { ok: true, profile: toUser(await api.get(`/usuarios/${id}`)) }
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 401)) return { ok: false, reason: 'NOT_FOUND' }
+    return { ok: false, reason: 'ERROR' }
+  }
 }
+
+// `changes` aceita name, phone e/ou cpf (traduzidos para nome/telefone/cpf no corpo da requisição).
+export async function updateProfile({ id, changes }) {
+  const body = {}
+  if ('name' in changes) body.nome = changes.name
+  if ('phone' in changes) body.telefone = changes.phone
+  if ('cpf' in changes) body.cpf = changes.cpf
+  try {
+    return { ok: true, profile: toUser(await api.put(`/usuarios/${id}`, body)) }
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return { ok: false, reason: 'NOT_FOUND' }
+    if (e instanceof ApiError && e.status === 409) return { ok: false, reason: 'EMAIL_TAKEN' }
+    return { ok: false, reason: 'ERROR' }
+  }
+}
+
+export async function changeEmail({ id, password, newEmail }) {
+  try {
+    return { ok: true, profile: toUser(await api.put(`/usuarios/${id}`, { email: newEmail, senhaAtual: password })) }
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) return { ok: false, reason: 'WRONG_PASSWORD' }
+    if (e instanceof ApiError && e.status === 409) return { ok: false, reason: 'EMAIL_TAKEN' }
+    if (e instanceof ApiError && e.status === 404) return { ok: false, reason: 'NOT_FOUND' }
+    return { ok: false, reason: 'ERROR' }
+  }
+}
+
+export async function changePassword({ id, currentPassword, newPassword }) {
+  try {
+    await api.put(`/usuarios/${id}`, { senha: newPassword, senhaAtual: currentPassword })
+    return { ok: true }
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) return { ok: false, reason: 'WRONG_PASSWORD' }
+    if (e instanceof ApiError && e.status === 404) return { ok: false, reason: 'NOT_FOUND' }
+    return { ok: false, reason: 'ERROR' }
+  }
+}
+
+// Excluir é exclusão lógica (o backend marca ativo = FALSE e encerra a sessão). Vale para a
+// própria conta, inclusive a do administrador (o checklist pede essa opção).
+export async function deleteAccount({ id }) {
+  try {
+    await api.del(`/usuarios/${id}`)
+    return { ok: true }
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return { ok: false, reason: 'NOT_FOUND' }
+    return { ok: false, reason: 'ERROR' }
+  }
+}
+
+// Quem é admin é decidido no login (`role === 'admin'`); o e-mail específico deixou de importar.
+export const isAdminAccount = (user) => user?.role === 'admin'

@@ -12,7 +12,7 @@ export default function AdminLayout() {
   const location = useLocation()
 
   if (!user?.email) return <Navigate to="/login" replace state={{ from: location.pathname }} />
-  if (!isAdminAccount(user.email)) return <Navigate to="/" replace />
+  if (!isAdminAccount(user)) return <Navigate to="/" replace />
 
   return (
     // `admin-shell`: o index.css reserva o espaço da barra de rolagem nas telas do painel, para o menu não se mexer de uma

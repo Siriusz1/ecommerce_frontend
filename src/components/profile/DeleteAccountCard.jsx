@@ -18,7 +18,7 @@ export default function DeleteAccountCard() {
       confirmLabel: 'Excluir conta',
       onConfirm: async () => {
         setConfirmation(null)
-        await deleteAccount({ email: user.email })
+        await deleteAccount({ id: user.id })
         signOut()
       },
     })

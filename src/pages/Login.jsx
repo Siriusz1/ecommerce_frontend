@@ -8,7 +8,7 @@ import PrimaryButton from '../components/auth/PrimaryButton'
 import AccountNotice from '../components/auth/AccountNotice'
 import SocialLogin from '../components/auth/SocialLogin'
 import { useAuth } from '../context/useAuth'
-import { isAdminEmail, login } from '../services/auth'
+import { login } from '../services/auth'
 import { MIN_PASSWORD_LENGTH, messages, validateEmail } from '../utils/authValidation'
 
 export default function Login() {
@@ -30,8 +30,7 @@ export default function Login() {
     const password = form.elements.password.value
 
     const emailError = validateEmail(email)
-    // A senha do administrador ("admin") é mais curta que o mínimo das contas de cliente: ela não passa pela dica.
-    const passwordTooShort = password.length < MIN_PASSWORD_LENGTH && !isAdminEmail(email)
+    const passwordTooShort = password.length < MIN_PASSWORD_LENGTH
     setErrors(emailError ? { email: emailError } : {})
     setShowPasswordHint(passwordTooShort)
     if (emailError || passwordTooShort) {
@@ -41,7 +40,7 @@ export default function Login() {
 
     const result = await login({ email, password })
     if (result.ok) {
-      signIn({ name: result.name, email: result.email, role: result.role }) // o Header passa a mostrar "Olá, <nome>!"
+      signIn({ id: result.id, name: result.name, email: result.email, role: result.role })
       // O administrador cai no painel (ou na tela de admin de onde veio). Quem veio barrado da sacola/checkout volta
       // para lá; os demais vão para a Home.
       if (result.role === 'admin') {
@@ -51,10 +50,9 @@ export default function Login() {
       navigate(state?.from ?? '/', { replace: true })
       return
     }
-    // Erros vindos do servidor: cada um marca o campo correspondente.
-    const isEmailProblem = result.reason === 'EMAIL_NOT_FOUND'
-    setErrors(isEmailProblem ? { email: messages.emailNotFound } : { password: messages.wrongPassword })
-    form.elements[isEmailProblem ? 'email' : 'password'].focus()
+    // O backend responde com uma única mensagem para e-mail e senha (não revela qual campo errou).
+    setErrors({ password: messages.invalidCredentials })
+    form.elements.password.focus()
   }
 
   return (
