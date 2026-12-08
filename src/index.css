@@ -649,14 +649,6 @@
   animation-play-state: paused !important;
 }
 
-/* Banner estático (o mesmo cenário no topo da busca): sem a entrada; só a sombra das folhas continua balançando. */
-.hero-static .hero-product,
-.hero-static .hero-letter,
-.hero-static .hero-line,
-.hero-static .hero-fade-up {
-  animation: none;
-}
-
 /* Frascos: sobem da borda de baixo (saindo de 135% da própria altura) com uma leve inclinação que se endireita. */
 .hero-product {
   animation: hero-product-in 1500ms cubic-bezier(0.16, 1, 0.3, 1) backwards;

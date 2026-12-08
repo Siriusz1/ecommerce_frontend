@@ -109,9 +109,11 @@ function useParallax(sectionRef, enabled) {
 }
 
 // variant="home": o banner da Home (entrada animada, parallax e o título como <h1>).
-// variant="banner": o mesmo cenário como faixa decorativa no topo da busca (Figma "Resultado de Pesquisa"): parado (só as
-// folhas balançam), sem parallax, o título não é um cabeçalho da página, e a composição sobe 66px (4,583% da largura)
-// para a faixa de 358px mostrar os selos, o título e o topo dos frascos. Quem usa recorta a altura e o torna inerte.
+// variant="banner": a faixa decorativa do topo da busca (Figma "Resultado de Pesquisa"). É só o pano de fundo — a parede,
+// a sombra das folhas balançando e os selos: o título "Botânica Renewal" é a chamada da Home e numa tela de resultados
+// não diz nada; e os frascos, no recorte curto da faixa, apareciam cortados ao meio. Parado (só as folhas balançam), sem
+// parallax, e a composição sobe 66px (4,583% da largura) para a faixa mostrar a parede com os selos. Quem usa recorta
+// a altura e o torna inerte.
 export default function Hero({ variant = 'home' }) {
   const banner = variant === 'banner'
   const sectionRef = useRef(null)
@@ -126,16 +128,49 @@ export default function Hero({ variant = 'home' }) {
     return () => clearTimeout(timer)
   }, [])
 
-  const Title = banner ? 'p' : 'h1'
+  // A faixa da busca: só o pano de fundo. Sem os frascos eles nem chegam a ser baixados — o que importa numa tela de
+  // resultados é o resultado, não a chamada da coleção.
+  if (banner) {
+    return (
+      <section ref={sectionRef} className="@container absolute inset-x-0 top-[-4.583vw] aspect-video overflow-hidden bg-[#77712f]">
+        {/* 1. Parede (mesma proporção 16:9 do banner, então nada é cortado). */}
+        <img src={wall} alt="" aria-hidden className="absolute inset-0 size-full" />
+
+        {/* 2. Selos, no meio da faixa: a janela dela (ver o `--banner-h` da Search) mostra as 477 linhas da arte a partir
+            da linha 88 (os 4,583vw abaixo), então o meio da janela é a linha 326. */}
+        <ul
+          className="absolute inset-x-0 flex -translate-y-1/2 justify-center gap-[1.65cqw]"
+          style={{ top: pctY(326) }}
+        >
+          {BADGES.map((badge) => (
+            <li
+              key={badge}
+              className="flex h-[2.97cqw] items-center rounded-full border-[0.14cqw] border-[#bab46d] px-[0.85cqw] text-[1.22cqw] leading-none text-[#c8c27c]"
+            >
+              {badge}
+            </li>
+          ))}
+        </ul>
+
+        {/* 3. Sombra das folhas: a única coisa que se move na faixa — é ela que dá vida à parede lisa. */}
+        <div aria-hidden className="pointer-events-none absolute -inset-[6%] mix-blend-multiply">
+          <img src={leafShadow} alt="" className="hero-shadow block size-full max-w-none" />
+        </div>
+
+        {/* 4. Escurecimento do topo do Figma (Rectangle 2144): dá contraste à navbar transparente. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-20 bg-[linear-gradient(to_top,rgb(0_0_0/0)_42.3%,rgb(0_0_0/0.73)_208.6%)]"
+        />
+      </section>
+    )
+  }
+
   const scene = (
       <section
         ref={sectionRef}
-        aria-labelledby={banner ? undefined : 'hero-title'}
-        className={
-          banner
-            ? 'hero-static @container absolute inset-x-0 top-[-4.583vw] aspect-video overflow-hidden bg-[#77712f]'
-            : `@container absolute inset-x-0 bottom-0 aspect-video overflow-hidden bg-[#77712f] [transform:translate3d(0,var(--hero-shift,0px),0)] ${ready ? '' : 'hero-waiting'}`
-        }
+        aria-labelledby="hero-title"
+        className={`@container absolute inset-x-0 bottom-0 aspect-video overflow-hidden bg-[#77712f] [transform:translate3d(0,var(--hero-shift,0px),0)] ${ready ? '' : 'hero-waiting'}`}
       >
         {/* 1. Parede (mesma proporção 16:9 do banner, então nada é cortado). */}
         <img src={wall} alt="" aria-hidden className="absolute inset-0 size-full" />
@@ -157,8 +192,8 @@ export default function Hero({ variant = 'home' }) {
         2b. Título. A caixa corta tudo o que passa da linha de base para baixo (clip-path só na borda de baixo), e cada
         letra começa escondida abaixo dela: as letras sobem "de trás" dos frascos, que ficam na frente (z-10).
       */}
-        <Title
-          id={banner ? undefined : 'hero-title'}
+        <h1
+          id="hero-title"
           className="hero-title absolute font-heading text-[11.9cqw] font-normal leading-[1] tracking-[0.04em] whitespace-nowrap text-[#fefabb]"
           style={{ left: pctX(104), top: pctY(262) }}
         >
@@ -175,7 +210,7 @@ export default function Hero({ variant = 'home' }) {
               </span>
             ))}
           </span>
-        </Title>
+        </h1>
 
         {/* 2c. Texto: cada linha sobe dentro da própria "janela". */}
         <p className="absolute text-[1cqw] leading-[1.32cqw] text-[#f1eddb]" style={{ left: pctX(92), top: pctY(510) }}>
@@ -255,8 +290,6 @@ export default function Hero({ variant = 'home' }) {
         <div aria-hidden className="pointer-events-none absolute inset-0 z-30 bg-black opacity-(--hero-dim,0)" />
       </section>
   )
-
-  if (banner) return scene
 
   return (
     // O wrapper guarda o lugar do banner na página; o <section> dentro dele é que se desloca no scroll (e pode passar da

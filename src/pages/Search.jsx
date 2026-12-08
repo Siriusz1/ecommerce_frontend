@@ -17,7 +17,8 @@ import { PAGE_SIZE, activeFilterCount, buildParams, readFilters, searchProducts 
 // ex. /busca?q=creme&tipo=Limpeza&estrelas=5&ordem=menor-preco&pagina=2. Mudar um filtro volta para a página 1.
 //
 // Layout (Figma "Resultado de Pesquisa"):
-//   - Faixa de 358px no topo com o mesmo cenário do banner da Home ("Botânica Renewal", parado; só as folhas balançam).
+//   - Faixa no topo com o mesmo cenário do banner da Home ("Botânica Renewal", parado; só as folhas balançam): a altura
+//     (--banner-h) é proporcional à largura, para o recorte cair sempre no mesmo ponto do cenário.
 //     Fica FIXA atrás da página e a navbar fica transparente sobre ela; ao rolar, os resultados sobem por cima.
 //   - "Resultados de busca para / “termo” (80)", e à direita "Mostrar/Ocultar filtros" e "Ordenar por".
 //   - Filtros ocultos: 3 colunas de cards. À mostra: a coluna de filtros (com rolagem própria) e 2 colunas de cards.
@@ -49,19 +50,23 @@ export default function Search() {
   const hrefFor = (number) => `?${buildParams(params, { pagina: number === 1 ? null : number })}`
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-neutral-700">
+    <div className="min-h-screen overflow-x-clip bg-neutral-700 [--banner-h:24.861vw]">
       {/* A navbar fica transparente sobre a faixa e escurece quando a folha de resultados chega até ela. */}
       <Header heroRef={bannerEndRef} />
 
-      {/* Faixa decorativa: o cenário da Home recortado em 358px (o Hero sobe 66px para mostrar selos, título e o topo dos
-          frascos). `inert` + aria-hidden: nada dentro dela é focável nem lido (o título da página é o dos resultados). */}
-      <div aria-hidden inert className="fixed inset-x-0 top-0 z-0 h-[358px] overflow-hidden">
+      {/* Faixa decorativa: o cenário da Home recortado em 477 das 1080 linhas da arte — os selos, o título, o subtítulo e
+          o topo dos frascos. A altura está em `--banner-h` (24.861vw), proporcional à largura, e não em 358px fixos: com
+          px fixos a faixa mostrava cada vez menos cenário conforme a tela alargava, a ponto de cortar o pé do título numa
+          tela larga. 24.861vw são justamente aqueles 358px numa tela de 1440px — a mesma largura em que os 4.583vw que o
+          Hero sobe dão os 66px citados antes.
+          `inert` + aria-hidden: nada dentro dela é focável nem lido (o título da página é o dos resultados). */}
+      <div aria-hidden inert className="fixed inset-x-0 top-0 z-0 h-[var(--banner-h)] overflow-hidden">
         <Hero variant="banner" />
       </div>
 
-      {/* A folha (z-10, fundo da página) começa abaixo da faixa e sobe por cima dela quando a página rola. pt-5: os 20px de
-          respiro entre a faixa (358px) e a trilha (y=378). */}
-      <div className="relative z-10 mt-[358px] bg-neutral-700">
+      {/* A folha (z-10, fundo da página) começa exatamente onde a faixa termina — por isso o mesmo `--banner-h`, e não o
+          número repetido — e sobe por cima dela quando a página rola. pt-5: os 20px de respiro entre a faixa e a trilha. */}
+      <div className="relative z-10 mt-[var(--banner-h)] bg-neutral-700">
         <div ref={bannerEndRef} aria-hidden />
         <main className="mx-auto max-w-content pb-[83px] pt-5">
           <Breadcrumb className="pl-1" items={[{ label: 'Página Inicial', to: '/' }, { label: term ? `“${term}”` : 'Busca' }]} />
