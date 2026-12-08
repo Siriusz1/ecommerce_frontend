@@ -1,7 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import editIcon from '../../assets/icons/cart/coupon-edit.svg'
 import ticketIcon from '../../assets/icons/cart/coupon-ticket.svg'
-import { checkoutMessages } from '../../utils/checkoutValidation'
 
 // Campo "Cupom de desconto". Como os campos do perfil, a caixa inteira é clicável (leva o foco ao texto) e tem o contorno
 // de foco de 3px. Dois estados, como no Figma:
@@ -38,7 +37,7 @@ export default function CouponField({ appliedCode, onApply, onRemove }) {
     setError(undefined)
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
     if (showingApplied) return startEdit()
     if (applied && !typed) {
@@ -46,9 +45,9 @@ export default function CouponField({ appliedCode, onApply, onRemove }) {
       return stopEdit()
     }
     if (applied && typed.toUpperCase() === appliedCode) return stopEdit() // não mudou nada
-    const result = onApply(value)
+    const result = await onApply(value)
     if (result.ok) stopEdit()
-    else setError(result.reason === 'EMPTY' ? 'Digite o código do cupom.' : checkoutMessages.couponInvalid)
+    else setError(result.message)
   }
 
   // Texto do botão de confirmação (null = mostra só o ícone).

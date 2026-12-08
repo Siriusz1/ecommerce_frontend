@@ -13,8 +13,7 @@ const EMPTY_PASSWORDS = { current: '', next: '', confirm: '' }
 
 // "Dados de acesso": e-mail e senha funcionam do mesmo jeito. O lápis abre um painel com os campos da troca;
 // salvar valida, confirma a ação com a senha atual (no serviço) e fecha o painel.
-// `emailLocked`: o e-mail só se mostra (a conta de administrador muda apenas de senha).
-export default function AccessDataCard({ profile, onProfileChange, emailLocked = false }) {
+export default function AccessDataCard({ profile, onProfileChange }) {
   const { user, updateUser, signOut } = useAuth()
   const [status, setStatus] = useState('')
 
@@ -113,21 +112,18 @@ export default function AccessDataCard({ profile, onProfileChange, emailLocked =
         Dados de acesso
       </h2>
 
-      {/* max-w-[897px]: neste cartão o Figma desenha os campos 5px mais estreitos que a área útil (902px). */}
-      <div className="mt-6 flex max-w-[897px] flex-col gap-4">
+      <div className="mt-6 flex flex-col gap-4">
         <form onSubmit={handleEmailSubmit} noValidate>
           <ExpandableField
             id="email"
             label="E-mail"
-            display={emailLocked ? profile.email : maskEmail(profile.email)}
-            locked={emailLocked}
-            lockedHint="O e-mail do administrador não pode ser alterado."
+            display={maskEmail(profile.email)}
             open={emailOpen}
             onToggle={toggleEmail}
             openLabel="Cancelar troca de e-mail"
             closedLabel="Alterar e-mail"
           >
-            <div className="flex w-[863px] max-w-full flex-col gap-4">
+            <div className="flex w-full flex-col gap-4">
               <PanelInput
                 id="new-email"
                 type="email"
@@ -173,7 +169,7 @@ export default function AccessDataCard({ profile, onProfileChange, emailLocked =
             openLabel="Cancelar troca de senha"
             closedLabel="Alterar senha"
           >
-            <div className="flex w-[863px] max-w-full flex-col gap-4">
+            <div className="flex w-full flex-col gap-4">
               <PanelInput
                 id="current-password"
                 type="password"

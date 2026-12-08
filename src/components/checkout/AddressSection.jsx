@@ -31,9 +31,9 @@ export default function AddressSection({ addresses, selectedId, onSelect, onSave
     setOpen(true)
   }
 
-  const handleSubmit = (values) => {
-    onSave(editing ? { ...editing, ...values } : { ...values, id: `endereco-${Date.now()}`, label: `Endereço ${addresses.length + 1}` })
-    setOpen(false)
+  // `onSave` devolve se gravou: com erro, o formulário continua aberto com o que foi digitado.
+  const handleSubmit = async (values) => {
+    if (await onSave({ ...values, id: editing?.id })) setOpen(false)
   }
 
   return (
@@ -62,8 +62,10 @@ export default function AddressSection({ addresses, selectedId, onSelect, onSave
               checked={address.id === selectedId}
               label={address.label}
               onSelect={() => onSelect(address.id)}
-              onDelete={() => onRemove(address.id)}
-              deleteLabel={`Excluir o endereço ${address.label}`}
+              actions={[
+                { label: 'Editar endereço', onSelect: () => openForm(address.id) },
+                { label: 'Excluir endereço', onSelect: () => onRemove(address.id), danger: true },
+              ]}
             >
               <h3 className="h-[30px] font-heading text-2xl font-semibold text-red-300">{address.label}</h3>
               <p className="max-w-[344px] text-[15px] leading-[normal] font-medium text-red-300">{formatAddress(address)}</p>

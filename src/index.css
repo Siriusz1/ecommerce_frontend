@@ -27,7 +27,7 @@
   --color-badge: #4a4620; /* bolinha com a quantidade de itens na sacola da navbar (Green/800) */
   --color-placeholder: #75705a; /* texto de dica (placeholder) dos campos; o login e o cadastro mantêm o deles */
   --color-muted: #7a6460; /* contagem de avaliações do card de produto em hover ("ink/muted") */
-  --color-link: #8a4b45; /* links da trilha de navegação e "Editar endereço" (o "Red/400" atual do Figma) */
+  --color-link: #8c4e4a; /* links da trilha de navegação e "Editar endereço" (o "Red/400" atual do Figma) */
   --color-red-200: #3b1e1b;
   --color-red-300: #472421;
   --color-red-400: #6e3833;
@@ -37,14 +37,14 @@
   --color-neutral-200: #4d4a44; /* texto das sugestões da busca */
   --color-neutral-300: #807b71; /* texto/borda de campos somente leitura, itens inativos do menu */
   --color-neutral-400: #b2ad9e; /* divisórias e detalhes secundários dos pedidos */
-  --color-neutral-500: #e5decb;
+  --color-neutral-500: #ebe4da;
   /*
-   * Fundo de TODAS as telas: "bg/page" = #FAF4F4 no Figma atual (antes #FAF9F4; e, mais antes, eram dois:
+   * Fundo de TODAS as telas: "bg/page" = #FAF9F4 no Figma (antes eram dois:
    * #FFEFEE na Home e #FFF7F7 nas demais telas). Os dois nomes continuam existindo porque o código já os usa (o 700
    * também é a cor do texto claro sobre fundos escuros, que no Figma usa o mesmo tom), mas valem o mesmo.
    */
-  --color-neutral-600: #faf4f4;
-  --color-neutral-700: #faf4f4;
+  --color-neutral-600: #faf9f4;
+  --color-neutral-700: #faf9f4;
   --color-error: #a32e27; /* borda e mensagem de erro dos campos (não é variável do Figma) */
   --color-yellow-100: #8c7e5a;
   --color-purple-500: #735e6a;
@@ -64,10 +64,10 @@
 
   /* Painel administrativo. */
   --color-section: #f4f2e9; /* fundo das tabelas e dos blocos de formulário ("bg/section") */
-  --color-danger-bg: #f6eeec; /* cartão "Sem estoque" e situação "Cancelado" ("Red/50") */
-  --color-danger-border: #d4b5b0; /* borda do cartão "Sem estoque" ("Red/200" do Figma) */
+  --color-danger-bg: #faf5f5; /* cartão "Sem estoque" e situação "Cancelado" ("Red/50") */
+  --color-danger-border: #b6807c; /* borda do cartão "Sem estoque" ("Red/200" do Figma) */
   --color-wait-bg: #fff2cf; /* situação "Aguardando" */
-  --color-wait: #806329; /* texto da situação "Aguardando" */
+  --color-wait: #57431c; /* texto da situação "Aguardando" */
   --color-photo-border: #b9b37a; /* borda tracejada dos espaços de foto */
   --color-row-open: #edead3; /* volumes de um produto aberto na tabela de produtos */
   --color-ink-soft: #765856; /* rótulos dos cartões de resumo ("Sand/600") */

@@ -41,6 +41,7 @@ function CopyCodeButton({ code }) {
 export default function TrackingDetails({ trackingCode, steps }) {
   return (
     <div className="mt-2 flex flex-col gap-2">
+      {trackingCode && (
       <div className="flex items-start justify-between border-b border-neutral-400 pb-2 text-base font-medium">
         <span>Código de rastreio</span>
         <div className="relative flex items-center justify-end gap-2">
@@ -48,6 +49,7 @@ export default function TrackingDetails({ trackingCode, steps }) {
           <CopyCodeButton code={trackingCode} />
         </div>
       </div>
+      )}
 
       <ol className="flex flex-col gap-3 border-b border-neutral-400 pb-2">
         {steps.map((step, index) => {

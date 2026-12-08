@@ -13,6 +13,9 @@ export const messages = {
   passwordsDiffer: 'As senhas não são iguais. Por favor, tente novamente.',
   passwordGuide: `Sua senha precisa ter no mínimo ${MIN_PASSWORD_LENGTH} caracteres.`,
   // Perfil: o Figma não desenha erros nessas telas; textos propostos no mesmo tom dos outros.
+  cpfInvalid: 'O CPF informado é inválido. Por favor, verifique os números e tente novamente.',
+  cpfTaken: 'Este CPF já está cadastrado. Caso tenha esquecido sua senha, clique em “Não consigo iniciar a sessão”.',
+  serverError: 'Não foi possível concluir o cadastro. Tente novamente em instantes.',
   phoneInvalid: 'Digite um telefone válido, com DDD.',
   currentPasswordEmpty: 'Digite a sua senha atual.',
   currentPasswordWrong: 'Senha atual incorreta. Por favor, tente novamente.',

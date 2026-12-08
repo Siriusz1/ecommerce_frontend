@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
 import clock from '../assets/icons/checkout/clock.svg'
 import copyIcon from '../assets/icons/checkout/copy.svg'
 import pinIcon from '../assets/icons/checkout/pin.svg'
@@ -13,8 +13,11 @@ import Header from '../components/header/Header'
 import ProductThumb from '../components/profile/ProductThumb'
 import SectionHeading from '../components/SectionHeading'
 import { formatDeliveryAddress } from '../data/checkout'
+import { useConfig, useProducts } from '../services/adminStore'
+import { confirmPix, renewPix } from '../services/customer'
 import { formatPrice } from '../utils/format'
-import { PIX_DEMO_CONFIRMATION_MS, PIX_EXPIRY_MS, buildPixCode, formatCountdown } from '../utils/pix'
+import { PIX_DEMO_CONFIRMATION_MS, formatCountdown } from '../utils/pix'
+import { useOrder } from '../utils/useOrder'
 
 // A miniatura do Figma tem 38x53: é a de 80x113 reduzida.
 const THUMB_SCALE = 38 / 80
@@ -32,14 +35,15 @@ const STEPS = [
 
 // Item comprado, na primeira linha do resumo: miniatura, nome, descrição, quantidade/volume e preço.
 function SummaryItem({ item }) {
+  const product = useProducts().find((candidate) => candidate.id === item.id)
   return (
     <li className="flex w-full items-start gap-3">
-      <ProductThumb image={item.image} scale={THUMB_SCALE} />
+      <ProductThumb image={product?.image} scale={THUMB_SCALE} />
       <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
         <div className="flex w-[189px] flex-col gap-2">
           <div className="flex flex-col gap-1 font-semibold text-red-300">
             <p className="font-heading text-sm">{item.name}</p>
-            <p className="text-xs">{item.description}</p>
+            <p className="text-xs">{product?.description}</p>
           </div>
           <p className="flex items-center gap-3 text-[13px] text-muted">
             <span>Qtd. {item.quantity}</span>
@@ -54,17 +58,13 @@ function SummaryItem({ item }) {
 
 // Pagamento por PIX (/pagamento-pix), logo depois do "Finalizar compra" com PIX. Esquerda: o código (copia e cola e QR
 // Code) com o tempo que falta para ele vencer, e o passo a passo; direita: o resumo do que foi comprado e o endereço.
-// Os dados do pedido chegam pelo estado da navegação (ver Checkout.jsx); aberta direto, a tela volta para a Home.
-//
-// Não existe backend: o código é de exemplo (utils/pix.js) e o pagamento é "reconhecido" sozinho, pouco depois de o
-// código ser copiado (PIX_DEMO_CONFIRMATION_MS), levando à confirmação do pedido.
+// O pedido, o código e o prazo vêm do banco (?pedido=10): dá para recarregar a página ou voltar depois, por "Meus pedidos".
+// O pagamento é simulado: pouco depois de o código ser copiado a tela avisa o backend que o PIX foi pago.
 export default function PixPayment() {
-  const { state } = useLocation()
   const navigate = useNavigate()
-  const order = state?.order
-
-  // "Gerar novo código" recomeça os 30 minutos; sem backend, o código em si é o mesmo (só muda o prazo).
-  const [expiresAt, setExpiresAt] = useState(order?.expiresAt ?? 0)
+  const [order, setOrder] = useOrder()
+  const validity = Number(useConfig().pix_validade_minutos ?? 30) * 60 * 1000
+  const [error, setError] = useState()
   const [now, setNow] = useState(() => Date.now())
   const [copyState, setCopyState] = useState('idle') // 'idle' | 'copied' | 'selected'
   const copyTimer = useRef()
@@ -80,12 +80,14 @@ export default function PixPayment() {
     }
   }, [])
 
-  if (!order || order.method !== 'pix') return <Navigate to="/" replace />
+  if (order === undefined) return null
+  if (!order) return <Navigate to="/perfil/pedidos" replace />
+  if (order.status !== 'AGUARDANDO_PAGAMENTO') return <Navigate to={`/pedido-concluido?pedido=${order.id}`} replace />
 
-  const pixCode = buildPixCode(order.total)
-  const remaining = Math.max(0, expiresAt - now)
+  const { pixCode } = order
+  const remaining = Math.max(0, order.pixExpiresAt - now)
   const expired = remaining === 0
-  const progress = Math.min(100, (remaining / PIX_EXPIRY_MS) * 100)
+  const progress = Math.min(100, (remaining / validity) * 100)
 
   const showCopyState = (next) => {
     setCopyState(next)
@@ -96,10 +98,11 @@ export default function PixPayment() {
   // Copiou = a pessoa vai pagar no app do banco: dispara o "pagamento reconhecido" de mentira (ver acima).
   const expectPayment = () => {
     clearTimeout(confirmTimer.current)
-    confirmTimer.current = setTimeout(
-      () => navigate('/pedido-concluido', { state: { order }, replace: true }),
-      PIX_DEMO_CONFIRMATION_MS,
-    )
+    confirmTimer.current = setTimeout(async () => {
+      const result = await confirmPix(order.id)
+      if (result.ok) navigate(`/pedido-concluido?pedido=${order.id}`, { replace: true })
+      else setError(result.message)
+    }, PIX_DEMO_CONFIRMATION_MS)
   }
 
   const copy = async () => {
@@ -118,17 +121,26 @@ export default function PixPayment() {
     }
   }
 
+  const renew = async () => {
+    const result = await renewPix(order.id)
+    setError(result.ok ? undefined : result.message)
+    if (result.ok) {
+      setNow(Date.now())
+      setOrder(result.order)
+    }
+  }
+
   const { address } = order
   const copyLabel = copyState === 'copied' ? 'Código copiado!' : copyState === 'selected' ? 'Código selecionado: Ctrl+C' : 'Copiar código pix'
 
   return (
     <div className="min-h-screen overflow-x-clip bg-neutral-700">
-      <Header minimal />
+      <Header />
 
       <main className="mx-auto max-w-content pb-16 pt-[92px]">
         <Breadcrumb
           className="mb-3"
-          items={[{ label: 'Página Inicial', to: '/' }, { label: 'Sua sacola', to: '/sacola' }, { label: 'Pagamento PIX' }]}
+          items={[{ label: 'Página Inicial', to: '/' }, { label: 'Sua sacola', to: '/sacola' }, { label: 'Pagamento Pix' }]}
         />
 
         <div className="grid grid-cols-[845px_minmax(0,1fr)] items-start gap-x-6">
@@ -141,7 +153,7 @@ export default function PixPayment() {
                 </h1>
               </div>
               <p className="p-2.5 text-sm font-medium text-red-300">
-                Seu pedido #<span className="font-extrabold">{order.code}</span> foi registrado. Assim que o pagamento for
+                Seu pedido #<span className="font-extrabold">FYS-{order.id}</span> foi registrado. Assim que o pagamento for
                 confirmado, começaremos a separar seus produtos.
               </p>
             </section>
@@ -206,10 +218,16 @@ export default function PixPayment() {
                 </div>
               </div>
 
+              {error && (
+                <p role="alert" className="text-sm font-semibold text-error">
+                  {error}
+                </p>
+              )}
+
               {expired && (
                 <div className="flex items-center justify-between gap-4 rounded-card bg-field p-3 text-sm font-medium text-red-300">
                   <p>O tempo do código acabou. Gere um novo código para pagar este pedido.</p>
-                  <Button type="button" size="small" variant="outline" onClick={() => setExpiresAt(Date.now() + PIX_EXPIRY_MS)}>
+                  <Button type="button" size="small" variant="outline" onClick={renew}>
                     Gerar novo código
                   </Button>
                 </div>
@@ -245,8 +263,8 @@ export default function PixPayment() {
                 <span id="summary-title">Resumo da compra</span>
               </SectionHeading>
               <OrderSummary
-                itemCount={order.itemCount}
-                productsTotal={order.productsTotal}
+                itemCount={order.items.reduce((sum, item) => sum + item.quantity, 0)}
+                productsTotal={order.total - order.shipping + order.discount}
                 shipping={order.shipping}
                 discount={order.discount}
                 couponCode={order.couponCode}
@@ -254,13 +272,14 @@ export default function PixPayment() {
                 items={
                   <ul className="flex w-full flex-col gap-4">
                     {order.items.map((item) => (
-                      <SummaryItem key={item.key} item={item} />
+                      <SummaryItem key={`${item.id}-${item.volume}`} item={item} />
                     ))}
                   </ul>
                 }
               />
             </section>
 
+            {address && (
             <section aria-label="Entrega" className="flex items-start gap-3">
               <img src={pinIcon} alt="" className="size-6 shrink-0" />
               <div className="flex w-[374px] flex-col justify-center gap-1 text-base text-black">
@@ -268,6 +287,7 @@ export default function PixPayment() {
                 <p>{formatDeliveryAddress(address)}</p>
               </div>
             </section>
+            )}
           </aside>
         </div>
       </main>

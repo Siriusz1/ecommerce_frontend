@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import receipt from '../assets/icons/checkout/receipt.svg'
-import Breadcrumb from '../components/Breadcrumb'
 import Button from '../components/Button'
 import ConfirmDialog from '../components/ConfirmDialog'
 import OrderSummary from '../components/cart/OrderSummary'
@@ -13,30 +12,51 @@ import Header from '../components/header/Header'
 import SectionHeading from '../components/SectionHeading'
 import { useAuth } from '../context/useAuth'
 import { useCart } from '../context/useCart'
-import { shippingFor } from '../data/checkout'
-import { getCheckoutData, saveCheckoutData } from '../services/checkoutData'
-import { PIX_EXPIRY_MS } from '../utils/pix'
+import { loadCatalog } from '../services/adminStore'
+import { addCard, deleteAddress, deleteCard, getAddresses, getCards, placeOrder, saveAddress } from '../services/customer'
 
 // Checkout (/checkout). Esquerda: endereço, pagamento e revisão dos itens; direita: resumo da compra e termos.
-// Os endereços e cartões são os da conta (stub em memória, ver services/checkoutData.js): uma conta nova começa sem
-// nenhum, e com a lista vazia o formulário correspondente já abre sozinho.
+// Endereços, cartões, itens e valores são os da conta, no banco. A compra é fechada pelo backend a partir da sacola e só com uma
+// sessão válida (ver RequireAuth). Com uma lista vazia o formulário correspondente já abre sozinho.
 export default function Checkout() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { selectedItems, selectedCount, subtotal, discount, couponCode, applyCoupon, removeCoupon, setQuantity, removeSelected } =
+  const { ready, busy, selectedItems, selectedCount, subtotal, discount, shipping, total, couponCode, applyCoupon, removeCoupon, setQuantity, refresh } =
     useCart()
 
-  const [stored] = useState(() => getCheckoutData(user.email))
-  const [addresses, setAddresses] = useState(stored.addresses)
-  const [addressId, setAddressId] = useState(stored.addresses[0]?.id ?? null)
-  const [cards, setCards] = useState(stored.cards)
-  const [payment, setPayment] = useState(stored.cards[0]?.id ?? null) // id de um cartão, 'pix' ou nenhum ainda
-
-  // O que a pessoa cadastra aqui fica na conta para as próximas compras.
-  useEffect(() => {
-    saveCheckoutData(user.email, { addresses, cards })
-  }, [user.email, addresses, cards])
+  const [addresses, setAddresses] = useState(null) // null = ainda carregando
+  const [addressId, setAddressId] = useState(null)
+  const [cards, setCards] = useState(null)
+  const [payment, setPayment] = useState(null) // id de um cartão, 'pix' ou nenhum ainda
+  const [sending, setSending] = useState(false)
   const [error, setError] = useState()
+
+  // Busca os endereços da conta. `preferredId`: o que deve ficar selecionado (o que acabou de ser salvo).
+  const refreshAddresses = async (preferredId) => {
+    const list = await getAddresses()
+    setAddresses(list)
+    setAddressId((current) => [preferredId, current].find((id) => list.some((address) => address.id === id)) ?? list[0]?.id ?? null)
+  }
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([getAddresses(), getCards()])
+      .then(([addressList, cardList]) => {
+        if (cancelled) return
+        setAddresses(addressList)
+        setAddressId(addressList[0]?.id ?? null)
+        setCards(cardList)
+        setPayment(cardList[0]?.id ?? null)
+      })
+      .catch((failure) => {
+        // 401: o AuthProvider limpa a sessão e o RequireAuth leva ao login, voltando para cá depois.
+        if (!cancelled && failure.status !== 401) setError('Não foi possível carregar seus dados. Recarregue a página.')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [user.id])
+
   // Pedido de confirmação em andamento (null = nenhum modal aberto). Excluir endereço, cartão ou item da sacola só
   // acontece depois do "Excluir"/"Remover" do modal.
   const [confirmation, setConfirmation] = useState(null)
@@ -45,26 +65,21 @@ export default function Checkout() {
   const [finished, setFinished] = useState(false)
 
   // Sem itens marcados não há o que pagar (ex.: a página foi aberta direto): volta para a sacola.
-  if (finished) return null
+  if (finished || !ready) return null
   if (selectedItems.length === 0) return <Navigate to="/sacola" replace />
 
-  const shipping = shippingFor(subtotal)
-  const total = subtotal - discount + shipping
-
-  const saveAddress = (address) => {
-    setAddresses((current) =>
-      current.some((item) => item.id === address.id)
-        ? current.map((item) => (item.id === address.id ? address : item))
-        : [...current, address],
-    )
-    setAddressId(address.id) // o endereço que acabou de ser salvo já fica selecionado
-    setError(undefined)
+  const handleSaveAddress = async (address) => {
+    const result = await saveAddress(address)
+    setError(result.ok ? undefined : result.message)
+    if (result.ok) await refreshAddresses(result.id) // o endereço que acabou de ser salvo já fica selecionado
+    return result.ok
   }
 
-  const askToConfirm = ({ title, description, confirmLabel, action }) =>
+  const askToConfirm = ({ title, description, note, confirmLabel, action }) =>
     setConfirmation({
       title,
       description,
+      note,
       confirmLabel,
       onConfirm: () => {
         setConfirmation(null)
@@ -72,70 +87,63 @@ export default function Checkout() {
       },
     })
 
-  const removeAddress = (id) => {
-    const remaining = addresses.filter((address) => address.id !== id)
-    setAddresses(remaining)
-    // Se o selecionado foi excluído, passa para o primeiro que sobrou (ou nenhum).
-    if (addressId === id) setAddressId(remaining[0]?.id ?? null)
+  const removeAddress = async (id) => {
+    const result = await deleteAddress(id)
+    setError(result.ok ? undefined : result.message)
+    if (result.ok) await refreshAddresses()
   }
 
-  const addCard = (card) => {
-    setCards((current) => [...current, card])
-    setPayment(card.id)
-    setError(undefined)
+  const handleAddCard = async (card) => {
+    const result = await addCard(card)
+    setError(result.ok ? undefined : result.message)
+    if (result.ok) {
+      setCards((current) => [...current, result.card])
+      setPayment(result.card.id)
+    }
+    return result.ok
   }
 
-  const removeCard = (id) => {
+  const removeCard = async (id) => {
+    const result = await deleteCard(id)
+    setError(result.ok ? undefined : result.message)
+    if (!result.ok) return
     setCards((current) => current.filter((card) => card.id !== id))
     if (payment === id) setPayment(null)
   }
 
-  const finish = () => {
+  const finish = async () => {
+    if (sending || busy) return
     if (!addressId) return setError('Escolha ou cadastre um endereço de entrega.')
     if (!payment) return setError('Escolha uma forma de pagamento.')
     setError(undefined)
     const isPix = payment === PIX
-    const card = cards.find((item) => item.id === payment)
-    // Tudo o que as telas seguintes mostram, em dados simples (a sacola é esvaziada logo abaixo e o estado da navegação
-    // só guarda o que pode ser copiado). Sem backend, o número do pedido é sorteado aqui.
-    const order = {
-      code: `FYS-${10000 + Math.floor(Math.random() * 90000)}`,
+    setSending(true)
+    const result = await placeOrder({
+      addressId,
       method: isPix ? 'pix' : 'card',
-      paymentLabel: isPix ? 'Pix à vista' : card.installments > 1 ? `Cartão de crédito em ${card.installments}x` : 'Cartão de crédito à vista',
+      installments: isPix ? 1 : cards.find((item) => item.id === payment).installments,
       total,
-      productsTotal: subtotal,
-      shipping,
-      discount,
-      couponCode,
-      itemCount: selectedCount,
-      items: selectedItems.map(({ key, product, volume, quantity }) => ({
-        key,
-        name: product.name,
-        description: product.description,
-        image: product.image,
-        price: product.price,
-        volume,
-        quantity,
-      })),
-      address: addresses.find((address) => address.id === addressId),
-      // PIX: o código vale 30 minutos a partir de agora.
-      expiresAt: isPix ? Date.now() + PIX_EXPIRY_MS : null,
+    })
+    setSending(false)
+    loadCatalog() // o estoque mudou (com a compra, ou por alguém ter comprado antes)
+    if (!result.ok) {
+      refresh() // mostra os preços e o estoque de agora
+      return setError(result.message)
     }
-    setFinished(true)
-    removeSelected() // o que foi comprado sai da sacola
+    setFinished(true) // antes do refresh: a sacola vazia mandaria de volta para /sacola
+    refresh()
     // PIX ainda precisa ser pago (tela com o código); cartão já sai aprovado.
-    navigate(isPix ? '/pagamento-pix' : '/pedido-concluido', { state: { order } })
+    navigate(`${isPix ? '/pagamento-pix' : '/pedido-concluido'}?pedido=${result.order.id}`, { replace: true })
   }
 
   return (
     <div className="min-h-screen overflow-x-clip bg-neutral-700">
-      <Header minimal />
+      <Header />
 
-      <main className="mx-auto max-w-content pb-16 pt-[92px]">
-        <Breadcrumb className="mb-3" items={[{ label: 'Página Inicial', to: '/' }, { label: 'Sua sacola', to: '/sacola' }, { label: 'Checkout' }]} />
-
+      <main className="mx-auto max-w-content pb-16 pt-[105px]">
         <div className="grid grid-cols-[845px_minmax(0,1fr)] items-start gap-x-6">
           <div className="flex flex-col gap-[30px]">
+            {addresses && (
             <AddressSection
               addresses={addresses}
               selectedId={addressId}
@@ -143,17 +151,20 @@ export default function Checkout() {
                 setAddressId(id)
                 setError(undefined)
               }}
-              onSave={saveAddress}
+              onSave={handleSaveAddress}
               onRemove={(id) => {
                 const address = addresses.find((item) => item.id === id)
                 askToConfirm({
                   title: 'Excluir endereço?',
-                  description: `O endereço “${address.label}” será excluído e não poderá ser usado nesta compra. Essa ação não pode ser desfeita.`,
+                  description: `O endereço “${address.label}” será excluído da sua conta.`,
+                  note: 'Essa ação não pode ser desfeita.',
                   confirmLabel: 'Excluir',
                   action: () => removeAddress(id),
                 })
               }}
             />
+            )}
+            {cards && (
             <PaymentSection
               cards={cards}
               selected={payment}
@@ -161,12 +172,13 @@ export default function Checkout() {
                 setPayment(id)
                 setError(undefined)
               }}
-              onAddCard={addCard}
+              onAddCard={handleAddCard}
               onRemoveCard={(id) => {
                 const card = cards.find((item) => item.id === id)
                 askToConfirm({
                   title: 'Excluir cartão?',
-                  description: `O cartão ${card.brand} final ${card.last4} será excluído. Essa ação não pode ser desfeita.`,
+                  description: `O cartão ${card.brand} final ${card.last4} será excluído.`,
+                  note: 'Essa ação não pode ser desfeita.',
                   confirmLabel: 'Excluir',
                   action: () => removeCard(id),
                 })
@@ -176,6 +188,7 @@ export default function Checkout() {
               }
               total={total}
             />
+            )}
             {/* 17px a mais que o gap das outras seções: é a distância que o Figma deixa até "Sua sacola". */}
             <div className="mt-[17px]">
               <BagSection
@@ -211,8 +224,8 @@ export default function Checkout() {
                 onRemoveCoupon={removeCoupon}
               >
                 <div className="flex flex-col gap-3">
-                  <Button type="button" size="large" onClick={finish} className="w-full">
-                    Finalizar compra
+                  <Button type="button" size="large" onClick={finish} disabled={sending || busy} className="w-full">
+                    {sending ? 'Finalizando…' : 'Finalizar compra'}
                   </Button>
                   {/* role="alert": o leitor de tela anuncia o que falta assim que o botão é acionado. */}
                   {error && (

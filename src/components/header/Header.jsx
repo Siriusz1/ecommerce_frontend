@@ -7,7 +7,7 @@ import logo from '../../assets/images/logo.png'
 import { useAuth } from '../../context/useAuth'
 import { useCart } from '../../context/useCart'
 import { useFavorites } from '../../context/useFavorites'
-import { useAdminCategories } from '../../services/adminStore'
+import { useCategories } from '../../services/adminStore'
 import SearchBox from './SearchBox'
 import UserMenu from './UserMenu'
 
@@ -50,16 +50,8 @@ function useIsPastHero(heroRef) {
 
 // O menu mostra as categorias principais, marcadas no painel (Admin > Categorias, no máximo 5), na ordem de lá.
 function useMenuCategories() {
-  const categories = useAdminCategories()
+  const categories = useCategories()
   return categories.filter((category) => category.featured).map((category) => category.name)
-}
-
-function NavIconButton({ icon, label, ...props }) {
-  return (
-    <button type="button" aria-label={label} className="flex size-11 items-center justify-center" {...props}>
-      <img src={icon} alt="" className="size-6" />
-    </button>
-  )
 }
 
 /*
@@ -72,8 +64,8 @@ function NavIconButton({ icon, label, ...props }) {
  * A troca é uma transição de cor de fundo (300ms), por isso o fundo "transparente" é o próprio
  * vermelho escuro com 0% de opacidade: assim a animação é um fade puro, sem passar por cinza.
  */
-export default function Header({ heroRef, minimal = false }) {
-  const { user, signOut } = useAuth()
+export default function Header({ heroRef }) {
+  const { user, ready, signOut } = useAuth()
   // Só para os rótulos de acessibilidade da sacola e dos favoritos (o Figma não desenha contador).
   const { count: cartCount } = useCart()
   const { count: favoritesCount } = useFavorites()
@@ -104,19 +96,6 @@ export default function Header({ heroRef, minimal = false }) {
     // O botão de busca só fica visível (e focável) depois da atualização; espera o próximo frame para focá-lo.
     if (restoreFocus) requestAnimationFrame(() => searchButtonRef.current?.focus())
   }, [])
-
-  // Checkout: só o logo, para a pessoa não se distrair do pagamento (o Figma desenha a barra assim).
-  if (minimal) {
-    return (
-      <header className="fixed inset-x-0 top-0 z-50 h-18 bg-red-800">
-        <div className="mx-auto flex h-full max-w-page items-center px-12">
-          <Link to="/" className="flex shrink-0 items-center">
-            <img src={logo} alt="Fysikos" className="h-18 w-[132px] object-cover" />
-          </Link>
-        </div>
-      </header>
-    )
-  }
 
   return (
     <header
@@ -170,11 +149,17 @@ export default function Header({ heroRef, minimal = false }) {
             <img src={searchIcon} alt="" className="size-6" />
           </button>
           <div className="flex items-center gap-[9px]">
-            <NavIconButton
-              icon={heartIcon}
-              label={favoritesCount > 0 ? `Favoritos, ${favoritesCount} ${favoritesCount === 1 ? 'item' : 'itens'}` : 'Favoritos'}
-            />
-            <UserMenu user={user} onSignOut={signOut} />
+            <Link
+              to="/perfil/favoritos"
+              aria-label={favoritesCount > 0 ? `Favoritos, ${favoritesCount} ${favoritesCount === 1 ? 'item' : 'itens'}` : 'Favoritos'}
+              className="flex size-11 items-center justify-center"
+            >
+              <img src={heartIcon} alt="" className="size-6" />
+            </Link>
+            {/* Escondido até saber se há sessão: sem isto, "Login" piscaria para quem já entrou. */}
+            <div className={ready ? '' : 'invisible'}>
+              <UserMenu user={user} onSignOut={signOut} />
+            </div>
             <Link
               to="/sacola"
               aria-label={cartCount > 0 ? `Sacola, ${cartCount} ${cartCount === 1 ? 'item' : 'itens'}` : 'Sacola'}

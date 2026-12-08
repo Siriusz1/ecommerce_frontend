@@ -9,7 +9,7 @@ const THUMB_SCALE = 110 / 80
 // Uma linha da sacola: caixinha de seleção sobre a foto, nome/descrição/preço e o contador de quantidade. Só as linhas
 // marcadas entram no resumo da compra.
 export default function CartItemRow({ item, onToggle, onQuantityChange }) {
-  const { product, volume, quantity, selected } = item
+  const { product, variant, volume, quantity, selected, overStock } = item
 
   return (
     <li className="flex items-end gap-[26px] border-b border-card-border px-3 pb-6 pt-3">
@@ -26,11 +26,11 @@ export default function CartItemRow({ item, onToggle, onQuantityChange }) {
           </div>
         </div>
 
-        <div className="flex h-[155px] w-[357px] flex-col justify-between pb-[17px]">
+        <div className="flex h-[155px] w-[357px] flex-col justify-between">
           <div className="flex flex-col gap-2">
-            <h3 className="h-6 font-heading text-xl font-semibold text-red-200">{product.name}</h3>
+            <h3 title={product.name} className="truncate font-heading text-xl font-semibold text-red-200">{product.name}</h3>
             <div className="flex flex-col gap-1 text-base font-medium text-red-100">
-              <p>{product.description}</p>
+              <p className="line-clamp-2">{product.description}</p>
               <p>Tamanho: {volume}</p>
             </div>
           </div>
@@ -38,8 +38,13 @@ export default function CartItemRow({ item, onToggle, onQuantityChange }) {
         </div>
       </div>
 
-      <div className="flex h-[155px] min-w-px flex-1 flex-col items-end justify-end py-[17px]">
-        <QuantityStepper quantity={quantity} name={product.name} onChange={onQuantityChange} />
+      <div className="flex h-[155px] min-w-px flex-1 flex-col items-end justify-end gap-1 py-[17px]">
+        {overStock && (
+          <p className="text-sm font-semibold text-error">
+            {variant.stock === 0 ? 'Sem estoque' : `Só ${variant.stock} em estoque`}
+          </p>
+        )}
+        <QuantityStepper quantity={quantity} max={variant.stock} name={product.name} onChange={onQuantityChange} />
       </div>
     </li>
   )

@@ -10,11 +10,11 @@ import ProductCard from '../components/ProductCard'
 import FiltersPanel from '../components/search/FiltersPanel'
 import Pagination from '../components/search/Pagination'
 import SortSelect from '../components/search/SortSelect'
-import { searchCatalog } from '../data/products'
+import { useCatalogStatus, useCategories, useFilterGroups, useProducts } from '../services/adminStore'
 import { PAGE_SIZE, activeFilterCount, buildParams, readFilters, searchProducts } from '../utils/search'
 
 // Resultados de busca (/busca). Tudo o que a tela mostra (palavra, filtros, ordem e página) vem do endereço:
-// ex. /busca?q=creme&area=Rosto&estrelas=5&ordem=menor-preco&pagina=2. Mudar um filtro volta para a página 1.
+// ex. /busca?q=creme&tipo=Limpeza&estrelas=5&ordem=menor-preco&pagina=2. Mudar um filtro volta para a página 1.
 //
 // Layout (Figma "Resultado de Pesquisa"):
 //   - Faixa de 358px no topo com o mesmo cenário do banner da Home ("Botânica Renewal", parado; só as folhas balançam).
@@ -23,17 +23,21 @@ import { PAGE_SIZE, activeFilterCount, buildParams, readFilters, searchProducts 
 //   - Filtros ocultos: 3 colunas de cards. À mostra: a coluna de filtros (com rolagem própria) e 2 colunas de cards.
 export default function Search() {
   const [params, setParams] = useSearchParams()
-  const filters = readFilters(params)
+  const categories = useCategories()
+  const filterGroups = useFilterGroups()
+  const products = useProducts()
+  const status = useCatalogStatus()
+  const filters = readFilters(params, { categories, filterGroups })
   const activeCount = activeFilterCount(filters)
   // Começa aberto se a busca já chega filtrada (ex.: clicando numa categoria do menu); senão, fechado como no Figma.
-  const [showFilters, setShowFilters] = useState(() => activeCount > 0)
+  const [showFilters, setShowFilters] = useState(() => ['tipo', 'filtro', 'estrelas'].some((key) => params.has(key)))
   const bannerEndRef = useRef(null)
   const panelId = useId()
 
   // `replace`: marcar vários filtros em sequência não deve encher o histórico (o "voltar" sairia da busca).
   const update = (changes) => setParams(buildParams(params, changes), { replace: true })
 
-  const results = searchProducts(searchCatalog, filters)
+  const results = searchProducts(products, filters)
   const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE))
   // Uma página fora do intervalo (ex.: ?pagina=99, ou os filtros reduziram os resultados) cai na última.
   const page = Math.min(filters.page, totalPages)
@@ -116,12 +120,18 @@ export default function Search() {
                 id={panelId}
                 className="sticky top-24 max-h-[calc(100dvh-120px)] animate-dropdown overflow-y-auto pr-8 [scrollbar-color:var(--color-neutral-400)_transparent] [scrollbar-width:thin] motion-reduce:animate-none"
               >
-                <FiltersPanel filters={filters} onChange={update} />
+                <FiltersPanel filters={filters} categories={categories} groups={filterGroups} onChange={update} />
               </div>
             )}
 
             <section aria-label="Resultados" className="flex flex-col">
-              {visible.length > 0 ? (
+              {status === 'loading' ? (
+                <div aria-busy className="h-[440px]" />
+              ) : status === 'error' ? (
+                <p role="alert" className="text-xl font-semibold text-red-300">
+                  Não foi possível carregar os produtos. Recarregue a página.
+                </p>
+              ) : visible.length > 0 ? (
                 <ul className={`grid gap-y-[22px] ${showFilters ? 'grid-cols-2 gap-x-6' : 'grid-cols-3 gap-x-[25px]'}`}>
                   {visible.map((product) => (
                     <li key={product.id}>

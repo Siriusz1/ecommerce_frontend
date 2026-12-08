@@ -8,12 +8,12 @@ import { toUser } from './adapters'
 
 // O cadastro cria a conta e já entra: o backend não abre sessão no cadastro, então fazemos o
 // login em seguida para preservar o fluxo de "criou a conta e já está logado".
-export async function register({ name, email, password }) {
+export async function register({ name, email, password, cpf, phone }) {
   try {
-    await api.post('/usuarios', { nome: name, email, senha: password })
+    await api.post('/usuarios', { nome: name, email, senha: password, cpf, telefone: phone || null })
     return await login({ email, password })
   } catch (e) {
-    if (e instanceof ApiError && e.status === 409) return { ok: false, reason: 'EMAIL_TAKEN' }
+    if (e instanceof ApiError && e.status === 409) return { ok: false, reason: /cpf/i.test(e.message) ? 'CPF_TAKEN' : 'EMAIL_TAKEN' }
     return { ok: false, reason: 'ERROR' }
   }
 }
@@ -31,6 +31,16 @@ export async function login({ email, password }) {
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) return { ok: false, reason: 'INVALID_CREDENTIALS' }
     return { ok: false, reason: 'ERROR' }
+  }
+}
+
+// O usuário da sessão atual do backend (null = visitante).
+export async function getSession() {
+  try {
+    const user = await api.get('/usuarios/sessao')
+    return { ok: true, user: user && { id: user.id, name: user.nome, email: user.email, role: user.administrador ? 'admin' : 'customer' } }
+  } catch {
+    return { ok: false }
   }
 }
 

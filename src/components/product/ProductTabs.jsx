@@ -1,13 +1,59 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
+import { getReviews } from '../../services/customer'
+import { formatDate } from '../../utils/admin'
+import Stars from '../Stars'
 
-// As 4 abas do Figma. Só "Como utilizar" tem conteúdo desenhado; as outras ficam com um aviso até
-// existirem os textos (ingredientes, comentários e sustentabilidade).
+// As 4 abas do Figma. Os textos são os do produto no banco e os comentários, as avaliações dos clientes.
 const TABS = [
   { id: 'how-to-use', label: 'COMO UTILIZAR' },
   { id: 'ingredients', label: 'INGREDIENTES' },
   { id: 'reviews', label: 'COMENTÁRIOS' },
   { id: 'sustainability', label: 'SUSTENTABILIDADE' },
 ]
+
+const lines = (text) => text.split('\n').filter((line) => line.trim())
+
+function Reviews({ productId }) {
+  const [reviews, setReviews] = useState(null)
+  useEffect(() => {
+    let cancelled = false
+    getReviews(productId).then((list) => !cancelled && setReviews(list))
+    return () => {
+      cancelled = true
+    }
+  }, [productId])
+
+  if (!reviews) return null
+  if (reviews.length === 0) return <p className="text-muted">Este produto ainda não tem comentários.</p>
+  return (
+    <ul className="flex flex-col gap-4">
+      {reviews.map((review) => (
+        <li key={review.id} className="flex flex-col gap-1.5 border-b border-card-border pb-4 last:border-b-0">
+          <div className="flex items-center gap-3">
+            <Stars rating={review.rating} total={5} tone="card" />
+            <strong className="font-bold">{review.title}</strong>
+          </div>
+          {review.text && <p>{review.text}</p>}
+          <p className="text-sm text-muted">
+            {review.author} · {formatDate(review.date)}
+          </p>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function TabContent({ id, product }) {
+  if (id === 'reviews') return <Reviews productId={product.id} />
+  const text = { 'how-to-use': product.howToUse, ingredients: product.ingredients, sustainability: product.sustainability }[id]
+  if (!text) return <p className="text-muted">Informação não cadastrada.</p>
+  return lines(text).map((line, index) => (
+    <p key={index}>
+      {id === 'how-to-use' && <strong className="font-bold">Passo {index + 1}: </strong>}
+      {line}
+    </p>
+  ))
+}
 
 export default function ProductTabs({ product }) {
   const [activeId, setActiveId] = useState(TABS[0].id)
@@ -64,15 +110,7 @@ export default function ProductTabs({ product }) {
           hidden={tab.id !== activeId}
           className="flex flex-col gap-4 text-base text-red-100"
         >
-          {tab.id === 'how-to-use' ? (
-            product.page.howToUse.map((step) => (
-              <p key={step.label}>
-                <strong className="font-bold">{step.label}</strong> {step.text}
-              </p>
-            ))
-          ) : (
-            <p className="text-red-100/70">Conteúdo em breve.</p>
-          )}
+          <TabContent id={tab.id} product={product} />
         </div>
       ))}
     </div>

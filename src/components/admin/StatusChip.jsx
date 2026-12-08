@@ -1,17 +1,11 @@
 const TONES = {
-  ok: 'bg-card-border text-badge', // Em estoque, Pago (Figma: fundo "border/default" e texto "Olive/800")
-  alert: 'bg-danger-bg text-red-300', // Sem estoque, Cancelado
-  wait: 'bg-wait-bg text-wait', // Aguardando; produto com algum volume sem estoque
-  out: 'bg-link text-neutral-700', // Sem estoque: o vermelho-tijolo do site (o dos links), sólido para se ver sobre a linha rosada
+  stock: 'bg-card-border text-badge px-3 py-1 text-sm', // "Em estoque", na lista de produtos
+  ok: 'border border-photo-border/45 bg-field-readonly text-green-200 px-2.5 py-[5px] text-[13px]', // Pago
+  wait: 'border border-[#d9c38c]/55 bg-wait-bg text-wait px-2.5 py-[5px] text-[13px]', // Aguardando
+  alert: 'border border-danger-border/50 bg-danger-bg text-link px-2.5 py-[5px] text-[13px]', // Cancelado
+  out: 'border border-danger-border bg-danger-bg text-error px-2.5 py-[5px] text-[13px]', // Sem estoque
 }
 
-// Etiqueta de situação (estoque do volume e pedido). Na tabela de estoque o Figma usa 14px; na de pedidos, 13px.
-export default function StatusChip({ tone = 'ok', size = 'md', children }) {
-  return (
-    <span
-      className={`inline-flex whitespace-nowrap rounded-[4px] font-semibold ${size === 'md' ? 'px-3 py-1 text-sm' : 'px-2.5 py-[5px] text-[13px]'} ${TONES[tone]}`}
-    >
-      {children}
-    </span>
-  )
+export default function StatusChip({ tone = 'ok', children }) {
+  return <span className={`inline-flex whitespace-nowrap rounded-[4px] font-semibold leading-4 ${TONES[tone]}`}>{children}</span>
 }

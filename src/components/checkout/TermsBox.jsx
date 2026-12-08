@@ -1,4 +1,6 @@
 import boxIcon from '../../assets/icons/checkout/box.svg'
+import { configList, useConfig } from '../../services/adminStore'
+import ContactLinks from '../ContactLinks'
 
 // Cada parágrafo tem uma barra vertical de 4px à esquerda (36px de altura, como no Figma).
 function Term({ children }) {
@@ -10,9 +12,9 @@ function Term({ children }) {
   )
 }
 
-// "Termos de Troca e Devolução": texto fixo da loja. O WhatsApp e o e-mail ainda não têm destino real (usei o e-mail do
-// rodapé; o WhatsApp fica sem endereço).
+// "Termos de Troca e Devolução": os textos e os contatos vêm do banco.
 export default function TermsBox() {
+  const terms = configList(useConfig().termos_troca)
   return (
     <section aria-labelledby="terms-title" className="flex w-[410px] max-w-full flex-col gap-[17px]">
       <div className="flex items-center">
@@ -23,24 +25,11 @@ export default function TermsBox() {
       </div>
 
       <div className="flex flex-col gap-[19px]">
+        {terms.map((term) => (
+          <Term key={term}>{term}</Term>
+        ))}
         <Term>
-          O produto deve estar na embalagem original, sem sinais de uso, não lavado, não alterado e com as etiquetas
-          originais intactas.
-        </Term>
-        <Term>
-          Você tem até 7 dias corridos (após o recebimento) para devolução por arrependimento, ou 30 dias corridos para
-          trocas por tamanho, cor ou defeito.
-        </Term>
-        <Term>
-          Entre em contato através do nosso{' '}
-          <a href="#" className="font-bold text-green-300 underline decoration-from-font">
-            WhatsApp
-          </a>{' '}
-          ou{' '}
-          <a href="mailto:fusikos@gmail.com" className="whitespace-nowrap font-bold text-red-600 underline decoration-from-font">
-            E-mail
-          </a>{' '}
-          informando o número do pedido e o motivo da solicitação.
+          Entre em contato através do nosso <ContactLinks /> informando o número do pedido e o motivo da solicitação.
         </Term>
       </div>
 

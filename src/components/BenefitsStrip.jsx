@@ -1,6 +1,8 @@
 import cardIcon from '../assets/icons/card.svg'
 import packageIcon from '../assets/icons/package.svg'
 import truckIcon from '../assets/icons/truck.svg'
+import { useConfig } from '../services/adminStore'
+import { formatPrice } from '../utils/format'
 import RevealArrowLink from './RevealArrowLink'
 
 // Mesma animação do "Ver mais": só o texto no repouso; a seta nasce da direita no hover/foco.
@@ -24,17 +26,19 @@ function Benefit({ icon, title, children, withRules = false, className = '' }) {
 }
 
 export default function BenefitsStrip() {
+  const { frete_gratis_acima: freeFrom, devolucao_texto: returns, pagamento_texto: payment } = useConfig()
+  if (!freeFrom) return null
   return (
     <section className="mx-auto flex w-full max-w-content items-start justify-between">
       <Benefit icon={truckIcon} title="Entrega Grátis" withRules>
-        Nas compras a partir de <strong className="font-bold">R$ 80,00</strong>
+        Nas compras a partir de <strong className="font-bold">{formatPrice(Number(freeFrom))}</strong>
       </Benefit>
       {/* Largura fixa de 370px: é ela que posiciona o bloco do meio, como no Figma. */}
       <Benefit icon={packageIcon} title="Devolução" withRules className="w-[370px]">
-        Até 15 dias após o recebimento
+        {returns}
       </Benefit>
       <Benefit icon={cardIcon} title="Pagamento Flexível">
-        Pague com cartão, boleto ou pix
+        {payment}
       </Benefit>
     </section>
   )

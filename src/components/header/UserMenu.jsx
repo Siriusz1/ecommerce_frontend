@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import chevronDown from '../../assets/icons/chevron-down.svg'
+import dataIcon from '../../assets/icons/header/menu-data.svg'
+import logoutIcon from '../../assets/icons/header/menu-logout.svg'
 import userIcon from '../../assets/icons/user.svg'
 
 const iconBox = 'flex size-11 items-center justify-center'
+const itemClass = 'flex h-9 w-full items-center gap-3 whitespace-nowrap rounded-card px-3 text-left transition-colors hover:bg-neutral-500 focus-visible:bg-neutral-500'
 
 // Visitante: o bloco inteiro é um link para o login ("Login ⌄").
 // Logado: vira um botão "Olá, <nome>! ⌄" que abre um menu com a opção de sair.
@@ -76,19 +79,19 @@ export default function UserMenu({ user, onSignOut }) {
       </button>
 
       {open && (
-        // O Figma não desenha este menu (só o ⌄ ao lado do nome); é o mínimo para chegar ao perfil e sair da conta.
         <div
           role="menu"
-          className="absolute right-0 top-full mt-2 min-w-40 animate-dropdown rounded-card bg-neutral-700 p-1 text-base font-medium text-neutral-200"
+          className="absolute right-0 top-full mt-1 min-w-[207px] animate-dropdown rounded-card bg-neutral-700 px-3 py-1 text-base font-medium text-ink shadow-[0_8px_24px_rgb(33_18_15/0.2)]"
         >
           {/* A conta de administrador não tem perfil de cliente (pedidos, endereços): ela tem o painel. */}
           <Link
             to={user.role === 'admin' ? '/admin/produtos' : '/perfil'}
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="block w-full rounded-card px-3 py-2 text-left transition-colors hover:bg-neutral-500/50"
+            className={itemClass}
           >
-            {user.role === 'admin' ? 'Painel administrativo' : 'Meu perfil'}
+            <img src={dataIcon} alt="" className="size-4" />
+            {user.role === 'admin' ? 'Painel administrativo' : 'Meus Dados'}
           </Link>
           <button
             type="button"
@@ -97,8 +100,9 @@ export default function UserMenu({ user, onSignOut }) {
               setOpen(false)
               onSignOut()
             }}
-            className="w-full rounded-card px-3 py-2 text-left transition-colors hover:bg-neutral-500/50"
+            className={itemClass}
           >
+            <img src={logoutIcon} alt="" className="size-4" />
             Sair
           </button>
         </div>

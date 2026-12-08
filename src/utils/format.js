@@ -42,6 +42,26 @@ export function formatPhone(value) {
   return `${area}${rest.slice(0, split)}-${rest.slice(split)}`
 }
 
+// 12345678909 -> 123.456.789-09 (formata enquanto a pessoa digita)
+export const formatCpf = (value) =>
+  onlyDigits(value)
+    .slice(0, 11)
+    .replace(/(\d{3})(?=\d)/, '$1.')
+    .replace(/(\.\d{3})(?=\d)/, '$1.')
+    .replace(/(\.\d{3}\.\d{3})(?=\d)/, '$1-')
+
+// Confere os dois dígitos verificadores; sequências repetidas (111.111.111-11) passam na conta, mas não são CPFs.
+export function isValidCpf(value) {
+  const digits = onlyDigits(value)
+  if (digits.length !== 11 || /^(\d)\1+$/.test(digits)) return false
+  const checkDigit = (length) => {
+    let sum = 0
+    for (let index = 0; index < length; index += 1) sum += Number(digits[index]) * (length + 1 - index)
+    return ((sum * 10) % 11) % 10
+  }
+  return checkDigit(9) === Number(digits[9]) && checkDigit(10) === Number(digits[10])
+}
+
 // As máscaras abaixo seguem os exemplos do Figma: o dado só aparece inteiro ao editar.
 
 // marcio***********@gmail.com
