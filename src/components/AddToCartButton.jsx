@@ -195,7 +195,9 @@ export default function AddToCartButton({ product }) {
       type="button"
       aria-label={`Adicionar ${product.name} à sacola`}
       onClick={handleClick}
-      className="relative flex h-11 w-[46px] items-center justify-center"
+      disabled={product.stock === 0}
+      title={product.stock === 0 ? 'Sem estoque' : undefined}
+      className="relative flex h-11 w-[46px] items-center justify-center disabled:cursor-not-allowed disabled:opacity-40"
     >
       {/* Parado, é só o ícone; durante a animação, o quadro desenha a própria sacola e este some. */}
       <img src={bagIcon} alt="" className={`size-6 ${playing ? 'invisible' : ''}`} />

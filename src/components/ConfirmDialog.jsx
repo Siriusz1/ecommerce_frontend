@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import trashIcon from '../assets/icons/admin/trash.svg'
 import Button from './Button'
 
 // Modal de confirmação ("Excluir endereço?", "Remover da sacola?"...). Usa o <dialog> nativo com `showModal()`: o
 // navegador já prende o foco dentro dele, deixa o resto da página inerte, fecha com Esc e devolve o foco ao botão que o
 // abriu. O foco inicial vai para "Cancelar" (o botão seguro): Enter sem querer não apaga nada.
 //   - Esc ou clique no fundo escuro = cancelar.
-//   - `request` é null (fechado) ou { title, description, confirmLabel, onConfirm }.
+//   - `request` é null (fechado) ou { title, description, note, confirmLabel, onConfirm }. `note` é a linha em destaque
+//     ("Essa ação não pode ser desfeita."); `icon: false` esconde a lixeira quando nada é excluído.
 export default function ConfirmDialog({ request, onCancel }) {
   const dialogRef = useRef(null)
   const titleId = useId()
@@ -54,17 +56,21 @@ export default function ConfirmDialog({ request, onCancel }) {
       }}
       // O <dialog> ocupa a tela toda por baixo do cartão: um clique que cai nele mesmo (e não no cartão) é no fundo escuro.
       onClick={(event) => event.target === event.currentTarget && onCancel()}
-      className="m-auto w-[calc(100%-32px)] max-w-[480px] animate-modal-in rounded-[10px] border-2 border-card-border bg-neutral-700 p-0 text-red-300 backdrop:animate-modal-backdrop backdrop:bg-red-800/60 motion-reduce:animate-none motion-reduce:backdrop:animate-none"
+      className="m-auto w-[calc(100%-32px)] max-w-[520px] animate-modal-in rounded-lg bg-neutral-700 p-0 text-red-300 shadow-[0_12px_40px_rgb(33_18_15/0.25)] backdrop:animate-modal-backdrop backdrop:bg-red-800/60 motion-reduce:animate-none motion-reduce:backdrop:animate-none"
     >
       {shown && (
-        <div className="flex flex-col gap-6 p-8">
-          <div className="flex flex-col gap-3">
-            <h2 id={titleId} className="font-heading text-2xl font-semibold">
-              {shown.title}
-            </h2>
-            <p id={descriptionId} className="text-base text-red-100">
-              {shown.description}
-            </p>
+        <div className="flex flex-col gap-4 p-10">
+          {shown.icon !== false && (
+            <span className="flex size-[50px] items-center justify-center rounded-full border border-danger-border bg-danger-bg">
+              <img src={trashIcon} alt="" className="size-6 brightness-0" />
+            </span>
+          )}
+          <h2 id={titleId} className="font-heading text-[1.75rem] font-semibold leading-[normal]">
+            {shown.title}
+          </h2>
+          <div id={descriptionId} className="flex flex-col gap-4">
+            <p className="text-base leading-[normal]">{shown.description}</p>
+            {shown.note && <p className="text-sm font-bold text-link">{shown.note}</p>}
           </div>
           <div className="flex flex-wrap justify-end gap-3">
             <Button variant="outline" autoFocus onClick={onCancel}>

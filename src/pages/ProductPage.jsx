@@ -5,13 +5,14 @@ import Header from '../components/header/Header'
 import ProductBuyBox from '../components/product/ProductBuyBox'
 import ProductMedia from '../components/product/ProductMedia'
 import ProductTabs from '../components/product/ProductTabs'
-import { findProduct } from '../data/products'
+import { useCatalogStatus, useProducts } from '../services/adminStore'
 
 // Tela de produto (/produto/:id). Duas colunas: à ESQUERDA (846px) as fotos e as abas, que rolam com a
 // página; à DIREITA (412px) o painel de compra, que fica FIXO na tela enquanto o resto rola.
 export default function ProductPage() {
   const { id } = useParams()
-  const product = findProduct(id)
+  const product = useProducts().find((item) => item.id === id)
+  const status = useCatalogStatus()
 
   return (
     <div className="min-h-screen overflow-x-clip bg-neutral-700">
@@ -29,8 +30,8 @@ export default function ProductPage() {
             className="mb-3"
             items={[
               { label: 'Página Inicial', to: '/' },
-              // Ainda não existe tela de categoria: o link leva para a busca já filtrada por ela.
-              { label: product.page.category, to: `/busca?area=${encodeURIComponent(product.page.category)}` },
+              // A categoria leva à busca já filtrada por ela.
+              { label: product.categoryName, to: `/busca?tipo=${encodeURIComponent(product.categoryName)}` },
               { label: product.name },
             ]}
           />
@@ -49,10 +50,12 @@ export default function ProductPage() {
               para o anel de foco dos botões não ser cortado por esse overflow.
             */}
             <aside className="sticky top-[92px] -m-1 max-h-[calc(100dvh-92px)] w-[420px] shrink-0 self-start overflow-y-auto p-1">
-              <ProductBuyBox product={product} />
+              <ProductBuyBox key={product.id} product={product} />
             </aside>
           </div>
         </main>
+      ) : status === 'loading' ? (
+        <main aria-busy className="min-h-screen" />
       ) : (
         // Endereço sem produto correspondente (o Figma não desenha este caso).
         <main className="mx-auto flex max-w-content flex-col items-start gap-4 pb-[55px] pt-[164px]">

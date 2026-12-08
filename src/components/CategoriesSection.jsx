@@ -13,7 +13,7 @@ export default function CategoriesSection() {
         <p className="absolute left-[27px] top-[37px] w-[353px] text-xl tracking-snug text-white">
           Tecnologia e ativos botânicos unidos para uma pele radiante e saudável todos os dias.
         </p>
-        <Pill className="absolute bottom-9 left-[27px] bg-red-400">Tom de pele</Pill>
+        <Pill className="absolute bottom-9 left-[27px]">Tom de pele</Pill>
       </article>
 
       <article className="relative overflow-hidden">
@@ -23,7 +23,7 @@ export default function CategoriesSection() {
           Medido no Figma: a opacidade sobe de ~0 no topo a ~70% na base (não chega a preto sólido).
         */}
         <div aria-hidden className="absolute inset-0 bg-linear-to-t from-black/70 to-transparent" />
-        <Pill className="absolute right-[37px] top-[26px] bg-red-400">Botânicos</Pill>
+        <Pill className="absolute right-[37px] top-[26px]">Botânicos</Pill>
         <p className="absolute bottom-9 left-[47px] w-[353px] text-xl font-medium tracking-snug text-white">
           Ativos puros da natureza unidos à alta tecnologia dermatológica.
         </p>
@@ -31,7 +31,7 @@ export default function CategoriesSection() {
 
       <article className="relative overflow-hidden">
         <img src={essentials} alt="" className="absolute inset-0 size-full object-cover" />
-        <Pill className="absolute left-11 top-[402px] bg-red-400">Essênciais</Pill>
+        <Pill className="absolute left-11 top-[402px]">Essênciais</Pill>
         <p className="absolute bottom-[41px] left-[49px] w-[353px] text-xl tracking-snug text-white">
           Os indispensáveis para elevar a sua rotina de skincare todos os dias.
         </p>

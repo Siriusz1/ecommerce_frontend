@@ -1,12 +1,12 @@
 import minusIcon from '../../assets/icons/product/minus.svg'
+import plusDisabled from '../../assets/icons/cart/plus-disabled.svg'
 import plusIcon from '../../assets/icons/product/plus.svg'
 import trashIcon from '../../assets/icons/checkout/trash-quantity.svg'
 
-const MAX_QUANTITY = 99
-
 // Contador de quantidade da sacola e do checkout (mesmo desenho do da tela de produto: só o sublinhado). Com 1 unidade,
-// o "−" vira uma lixeira: diminuir dali remove o item da sacola (é o que o Figma desenha).
-export default function QuantityStepper({ quantity, name, onChange, className = '' }) {
+// o "−" vira uma lixeira: diminuir dali remove o item da sacola (é o que o Figma desenha). `max` é o estoque: nele o "+"
+// apaga e, acima dele, o número fica vermelho.
+export default function QuantityStepper({ quantity, name, onChange, max = 99, className = '' }) {
   const lastOne = quantity <= 1
 
   return (
@@ -24,15 +24,15 @@ export default function QuantityStepper({ quantity, name, onChange, className = 
         <img src={lastOne ? trashIcon : minusIcon} alt="" className="size-6" />
       </button>
       {/* <output> é anunciado pelo leitor de tela a cada mudança. */}
-      <output aria-live="polite">{quantity}</output>
+      <output aria-live="polite" className={quantity > max ? 'text-error' : ''}>{quantity}</output>
       <button
         type="button"
         aria-label={`Aumentar quantidade de ${name}`}
-        disabled={quantity >= MAX_QUANTITY}
+        disabled={quantity >= max}
         onClick={() => onChange(quantity + 1)}
-        className="rounded-card transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+        className="rounded-card disabled:cursor-not-allowed"
       >
-        <img src={plusIcon} alt="" className="size-6" />
+        <img src={quantity >= max ? plusDisabled : plusIcon} alt="" className="size-6" />
       </button>
     </div>
   )

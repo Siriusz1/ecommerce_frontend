@@ -9,7 +9,6 @@ export const checkoutMessages = {
   cardHolder: 'Digite o nome como está no cartão.',
   cardExpiry: 'Validade inválida ou vencida. Use o formato MM/AA.',
   cardCvv: 'Digite o código de segurança (3 ou 4 números).',
-  couponInvalid: 'Cupom inválido ou expirado.',
 }
 
 // Algoritmo de Luhn: o dígito de verificação que todo número de cartão real tem. Pega erro de digitação.

@@ -21,12 +21,19 @@ export class ApiError extends Error {
   }
 }
 
+export const SESSION_EXPIRED = 'fysikos:session-expired'
+
+// Endereço completo de um caminho que a API devolve começando com "/" (as fotos dos produtos).
+export const apiUrl = (path) => new URL(path, new URL(API_BASE, window.location.href)).href
+
 async function request(method, path, { body, headers } = {}) {
+  // Um arquivo (upload de foto) vai como está; o resto vira JSON.
+  const isFile = body instanceof Blob
   const response = await fetch(`${API_BASE}${path}`, {
     method,
     credentials: 'include',
-    headers: body !== undefined ? { 'Content-Type': 'application/json', ...headers } : headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    headers: body !== undefined && !isFile ? { 'Content-Type': 'application/json', ...headers } : headers,
+    body: body === undefined || isFile ? body : JSON.stringify(body),
   })
 
   if (response.status === 204) return null // No Content (ex.: DELETE)
@@ -34,6 +41,9 @@ async function request(method, path, { body, headers } = {}) {
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
+    // O backend não reconhece a sessão (venceu, saiu em outra aba ou a conta foi excluída): o AuthProvider limpa o usuário.
+    // Senha errada também responde 401, mas com outra mensagem.
+    if (response.status === 401 && data?.erro === 'Faca login para continuar') window.dispatchEvent(new Event(SESSION_EXPIRED))
     throw new ApiError(response.status, data?.erro ?? `Erro ${response.status}`)
   }
 

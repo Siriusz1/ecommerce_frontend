@@ -55,7 +55,7 @@ export default function FilterPicker({ id, value, groups, onChange, disabled = f
         className={`${fieldClass} relative flex h-14 items-center pr-12 text-left`}
         {...props}
       >
-        <span className={`truncate ${summary ? '' : 'text-placeholder'}`}>{summary || 'Selecione as opções'}</span>
+        <span className={`truncate ${summary ? '' : 'text-placeholder'}`}>{summary || 'Selecione as características'}</span>
         <img src={chevron} alt="" className={`absolute right-2 top-1/2 size-6 -translate-y-1/2 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 

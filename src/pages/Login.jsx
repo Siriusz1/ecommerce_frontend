@@ -89,8 +89,10 @@ export default function Login() {
               />
             </div>
             <AuthLinks
-              left={{ to: '/esqueci-senha', label: 'Esqueci minha senha' }}
-              right={{ to: '/cadastro', label: 'Não tenho conta cadastrada' }}
+              links={[
+                { to: '/esqueci-senha', label: 'Não consigo iniciar a sessão' },
+                { to: '/cadastro', label: 'Não tenho conta cadastrada' },
+              ]}
             />
           </div>
           <PrimaryButton>Realizar Login</PrimaryButton>

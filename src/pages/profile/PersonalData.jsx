@@ -26,8 +26,7 @@ export default function PersonalData() {
   if (!profile) return null
 
   return (
-    // -mt-2: no Figma o 1º cartão começa em y=209, 8px acima do menu lateral (y=217).
-    <div className="-mt-2 flex flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <PersonalDataCard profile={profile} onProfileChange={setProfile} />
       <AccessDataCard profile={profile} onProfileChange={setProfile} />
       <DeleteAccountCard />

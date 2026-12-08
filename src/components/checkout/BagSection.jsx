@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import bagTitle from '../../assets/icons/checkout/bag-title.svg'
-import { DELIVERY_DAYS } from '../../data/checkout'
+import { useConfig } from '../../services/adminStore'
 import { formatDeliveryDate, formatMoney } from '../../utils/format'
 import QuantityStepper from '../cart/QuantityStepper'
 import ProductThumb from '../profile/ProductThumb'
@@ -9,14 +9,11 @@ import ProductThumb from '../profile/ProductThumb'
 const THUMB_SCALE = 154 / 113
 
 // "Sua sacola(n)" do checkout: revisão dos itens que serão comprados, com a data de entrega prevista e o mesmo contador
-// de quantidade da sacola (a lixeira com 1 unidade remove o item). A data é "hoje + 5 dias" e vale para todos os itens.
+// de quantidade da sacola (a lixeira com 1 unidade remove o item). A data é hoje mais o prazo de entrega da loja (do banco) e vale para todos os itens.
 export default function BagSection({ items, onQuantityChange }) {
-  // Calculada uma vez, quando a tela abre (a data não muda enquanto a pessoa está nela).
-  const [delivery] = useState(() => {
-    const date = new Date()
-    date.setDate(date.getDate() + DELIVERY_DAYS)
-    return date
-  })
+  const days = Number(useConfig().entrega_dias ?? 0)
+  const [today] = useState(() => new Date())
+  const delivery = new Date(today.getFullYear(), today.getMonth(), today.getDate() + days)
   const count = items.reduce((sum, item) => sum + item.quantity, 0)
 
   return (
@@ -35,32 +32,33 @@ export default function BagSection({ items, onQuantityChange }) {
       </div>
 
       <ul className="flex flex-col">
-        {items.map(({ key, product, volume, quantity }) => (
-          <li key={key} className="flex items-start justify-end gap-5 border-b border-card-border px-3 pb-6 pt-3">
+        {items.map(({ key, product, variant, volume, quantity }) => (
+          <li key={key} className="flex items-stretch justify-between gap-5 border-b border-card-border px-3 pb-6 pt-3">
             <div className="flex items-center gap-[9px]">
               <div className="flex h-[154px] w-[172px] shrink-0 items-center justify-center rounded-[10px]">
                 <ProductThumb image={product.image} scale={THUMB_SCALE} />
               </div>
-              <div className="flex w-[357px] flex-col gap-[33px]">
+              <div className="flex h-full w-[357px] flex-col justify-between">
                 <div className="flex flex-col gap-2">
-                  <h3 className="h-6 font-heading text-xl font-semibold text-red-200">{product.name}</h3>
-                  <div className="flex flex-col gap-2">
-                    <div className="flex flex-col gap-1 text-base font-medium text-red-100">
-                      <p>{product.description}</p>
-                      <p>Tamanho: {volume}</p>
-                    </div>
-                    <p className="font-heading text-2xl font-semibold text-red-300">
-                      {formatMoney(product.price * quantity)}
-                    </p>
+                  <h3 title={product.name} className="truncate font-heading text-xl font-semibold text-red-200">
+                    {product.name}
+                  </h3>
+                  <div className="flex flex-col gap-1 text-base font-medium text-red-100">
+                    <p className="line-clamp-2">{product.description}</p>
+                    <p>Tamanho: {volume}</p>
                   </div>
                 </div>
-                <QuantityStepper quantity={quantity} name={product.name} onChange={(next) => onQuantityChange(key, next)} />
+                <p className="font-heading text-2xl font-semibold text-red-300">{formatMoney(product.price * quantity)}</p>
               </div>
             </div>
-            <p className="w-[261px] text-right text-base font-medium text-black">
-              <span className="sr-only">Entrega prevista: </span>
-              {formatDeliveryDate(delivery)}
-            </p>
+            {/* À direita: a data de entrega em cima e o contador embaixo. */}
+            <div className="flex flex-col items-end justify-between py-3">
+              <p className="text-right text-base font-medium text-black">
+                <span className="sr-only">Entrega prevista: </span>
+                {formatDeliveryDate(delivery)}
+              </p>
+              <QuantityStepper quantity={quantity} max={variant.stock} name={product.name} onChange={(next) => onQuantityChange(key, next)} />
+            </div>
           </li>
         ))}
       </ul>

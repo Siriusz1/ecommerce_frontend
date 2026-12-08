@@ -22,10 +22,10 @@ export default function NewGroupDialog({ onCreate, onCancel }) {
     if (dialog && !dialog.open) dialog.showModal()
   }, [])
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
-    const result = onCreate(name)
-    if (!result.ok) setError(MESSAGES[result.reason] ?? MESSAGES.EMPTY)
+    const result = await onCreate(name)
+    if (!result.ok) setError(MESSAGES[result.reason] ?? result.message)
   }
 
   return (
@@ -56,11 +56,11 @@ export default function NewGroupDialog({ onCreate, onCancel }) {
         }
       }}
       onClick={(event) => event.target === event.currentTarget && onCancel()}
-      className="m-auto w-[calc(100%-32px)] max-w-[520px] animate-modal-in rounded-[10px] border-2 border-card-border bg-neutral-700 p-0 text-red-300 backdrop:animate-modal-backdrop backdrop:bg-red-800/60 motion-reduce:animate-none motion-reduce:backdrop:animate-none"
+      className="m-auto w-[calc(100%-32px)] max-w-[520px] animate-modal-in rounded-lg bg-neutral-700 p-0 text-red-300 shadow-[0_12px_40px_rgb(33_18_15/0.25)] backdrop:animate-modal-backdrop backdrop:bg-red-800/60 motion-reduce:animate-none motion-reduce:backdrop:animate-none"
     >
-      <form onSubmit={submit} noValidate className="flex flex-col gap-6 p-8">
+      <form onSubmit={submit} noValidate className="flex flex-col gap-6 p-10">
         <div className="flex flex-col gap-3">
-          <h2 id={titleId} className="font-heading text-2xl font-semibold">
+          <h2 id={titleId} className="font-heading text-[1.75rem] font-semibold leading-[normal]">
             Novo grupo
           </h2>
           <p id={descriptionId} className="text-base text-red-100">

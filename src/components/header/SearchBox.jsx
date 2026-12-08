@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
-import searchDark from '../../assets/icons/search-dark.svg'
+import closeIcon from '../../assets/icons/profile/close.svg'
 import searchSmall from '../../assets/icons/search-sm.svg'
+import { configList, useConfig } from '../../services/adminStore'
 
 // Sem backend de busca, as sugestões são fixas (as mesmas do Figma). O texto digitado aparece
 // como 1ª linha destacada; as demais ficam sempre visíveis, em vez de filtradas pelo texto.
-const SUGGESTIONS = ['Kit verão', 'Le Pique-Nique', 'Hidratantes']
 
 // Tempo da animação de fechar (o `search-panel-out` e o `search-bar-out` do index.css somam isto). A caixa só
 // é desmontada depois dele; se mudar os tempos lá, ajuste aqui.
@@ -45,6 +45,7 @@ function useAlignToAnchor(rootRef, anchorRef) {
 //   3. as sugestões entram em cascata.
 // Fechar é o caminho de volta, mais rápido. `onClosing` avisa o cabeçalho para já devolver o menu de categorias.
 export default function SearchBox({ anchorRef, onClose, onClosing }) {
+  const suggestions = configList(useConfig().busca_sugestoes)
   const [query, setQuery] = useState('')
   const [closing, setClosing] = useState(false)
   const navigate = useNavigate()
@@ -140,7 +141,7 @@ export default function SearchBox({ anchorRef, onClose, onClosing }) {
         )}
         {/* Sugestões: linhas de 20px com 20px entre elas e a lupa de 20px (a mesma da linha do que foi digitado). */}
         <div className="flex flex-col gap-5">
-          {SUGGESTIONS.map((suggestion, index) => (
+          {suggestions.map((suggestion, index) => (
             <button
               key={suggestion}
               type="button"
@@ -178,19 +179,9 @@ export default function SearchBox({ anchorRef, onClose, onClosing }) {
           placeholder="Buscar produtos"
           className="min-w-0 flex-1 bg-transparent text-base font-medium text-neutral-100 outline-none placeholder:text-placeholder"
         />
-        <button
-          type="submit"
-          // A lupa tem dois papéis: com texto digitado, busca; com o campo vazio, fecha a busca (é onde estava a lupa que
-          // abriu a barra, então tocar nela de novo "desfaz" a abertura).
-          aria-label={query.trim() ? 'Buscar' : 'Fechar busca'}
-          onClick={(event) => {
-            if (query.trim()) return
-            event.preventDefault()
-            requestClose(true)
-          }}
-          className="flex items-center justify-end rounded-card p-2.5"
-        >
-          <img src={searchDark} alt="" className="size-6" />
+        {/* Enter (ou a linha do que foi digitado) busca; o "✕" fecha. */}
+        <button type="button" aria-label="Fechar busca" onClick={() => requestClose(true)} className="flex items-center justify-end rounded-card p-2.5">
+          <img src={closeIcon} alt="" className="size-6" />
         </button>
       </form>
     </div>

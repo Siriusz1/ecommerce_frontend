@@ -1,9 +1,10 @@
-import arrowRight from '../../assets/icons/arrow-right.svg'
+import chevronLeft from '../../assets/icons/chevron-left.svg'
+import chevronRight from '../../assets/icons/chevron-right.svg'
 import chevron from '../../assets/icons/admin/chevron-down-sm.svg'
 import { pageNumbers } from '../../utils/search'
 
-const stepClass = 'flex items-center justify-center gap-2.5 rounded-card p-2.5 text-sm font-semibold text-red-300'
-const numberClass = 'flex size-8 items-center justify-center rounded-[4px] text-sm font-semibold'
+const stepClass = 'flex h-10 w-[110px] items-center justify-center gap-2 rounded-card text-sm font-semibold text-red-300'
+const numberClass = 'flex size-7 items-center justify-center rounded-[4px] text-[13px] font-semibold'
 
 // Rodapé das tabelas do painel: "Mostrando 1 - 8 de 98 pedidos", o tamanho da página e a navegação de páginas. É a mesma
 // numeração da busca da loja (utils/search.js -> pageNumbers), mas controlada por estado e não pelo endereço.
@@ -47,7 +48,7 @@ export default function AdminPagination({ page, pageSize, total, noun, onPage, o
           onClick={() => onPage(current - 1)}
           className={`${stepClass} disabled:opacity-60`}
         >
-          <img src={arrowRight} alt="" className="size-6 -scale-x-100" />
+          <img src={chevronLeft} alt="" className="size-4" />
           Anterior
         </button>
 
@@ -77,7 +78,7 @@ export default function AdminPagination({ page, pageSize, total, noun, onPage, o
           className={`${stepClass} disabled:opacity-60`}
         >
           Próximo
-          <img src={arrowRight} alt="" className="size-6" />
+          <img src={chevronRight} alt="" className="size-4" />
         </button>
       </nav>
     </div>

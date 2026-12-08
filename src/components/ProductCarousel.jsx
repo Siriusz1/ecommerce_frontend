@@ -19,7 +19,7 @@ function ChevronButton({ icon, label, disabled, onClick }) {
   )
 }
 
-export default function ProductCarousel({ title, products }) {
+export default function ProductCarousel({ title, products, to }) {
   const trackRef = useRef(null)
   const [edges, setEdges] = useState({ atStart: true, atEnd: false })
 
@@ -37,7 +37,7 @@ export default function ProductCarousel({ title, products }) {
     updateEdges()
     window.addEventListener('resize', updateEdges)
     return () => window.removeEventListener('resize', updateEdges)
-  }, [updateEdges])
+  }, [updateEdges, products.length])
 
   // Avança exatamente um card (largura + gap) por clique; o scroll-snap do trilho acerta o resto.
   const scrollByCard = (direction) => {
@@ -53,8 +53,7 @@ export default function ProductCarousel({ title, products }) {
       {/* relative z-10: fica acima do respiro invisível (pt-12) do trilho abaixo, para o link "Ver mais" continuar clicável. */}
       <div className="relative z-10 mx-auto flex w-full max-w-[1281px] items-end justify-between">
         <h2 className="font-heading text-heading font-semibold">{title}</h2>
-        {/* A animação da seta (e a explicação dela) está em RevealArrowLink. */}
-        <RevealArrowLink className="justify-center pb-[5px] text-xl font-semibold">Ver mais</RevealArrowLink>
+        <RevealArrowLink to={to} className="justify-center pb-[5px] text-xl font-semibold">Ver mais</RevealArrowLink>
       </div>
 
       <div className="flex items-center">

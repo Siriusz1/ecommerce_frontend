@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import plusIcon from '../assets/icons/plus.svg'
 import Button from './Button'
 import ProductCard from './ProductCard'
@@ -7,16 +8,13 @@ export default function FeaturedDuo({ products }) {
   return (
     <section className="mx-auto flex w-full max-w-content items-start gap-6">
       <div className="flex h-[440px] w-[410px] shrink-0 flex-col items-start justify-center gap-6 py-2.5">
-        <div className="flex w-full flex-col gap-2.5">
-          <h2 className="font-heading text-4xl font-semibold">O Duo Indispensável de Verão: Proteger e Nutrir</h2>
-          <p className="text-2xl font-medium">Escudo FPS Diário + Hidratante</p>
-        </div>
+        <h2 className="font-heading text-4xl font-semibold">O Duo Indispensável de Verão: Proteger e Nutrir</h2>
         <p className="text-xl text-red-100">
           Defenda a sua pele. A proteção solar perfeita alia-se ao alívio pós-solar. Ligeiro, apaziguante e feito
           para o verão.
         </p>
         {/* Botão-base "medium" em contorno: no hover ele se preenche. */}
-        <Button as="a" href="#" variant="outline">
+        <Button as={Link} to={`/produto/${products[0].id}`} variant="outline">
           Conferir agora
         </Button>
       </div>

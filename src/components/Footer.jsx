@@ -1,6 +1,7 @@
 import arrowUpRight from '../assets/icons/arrow-up-right.svg'
 import footerTexture from '../assets/images/footer-texture.png'
 import logo from '../assets/images/logo.png'
+import { useConfig } from '../services/adminStore'
 
 function ExternalLink({ children, className = '' }) {
   return (
@@ -12,6 +13,7 @@ function ExternalLink({ children, className = '' }) {
 }
 
 export default function Footer() {
+  const { loja_endereco: address, loja_email: email, loja_telefone: phone } = useConfig()
   return (
     // mt-[22px] + o gap de 44px da página = os 66px do Figma entre as seções; o logo
     // sobe 22px acima do topo marrom (-top-[22px]) e por isso não conta nesse espaço.
@@ -40,14 +42,14 @@ export default function Footer() {
         <section className="flex flex-col gap-3">
           <h2 className="h-[41px] font-heading text-4xl font-bold">Contatos</h2>
           <div className="flex gap-3">
-            <address className="flex-1 text-xl not-italic">
-              <p>Avenida dos Jangadeiros, 888 - Mucuripe</p>
+            <address className="min-h-[75px] flex-1 text-xl not-italic">
+              <p>{address}</p>
               <p>
-                <a href="mailto:fusikos@gmail.com" className="underline">
-                  fusikos@gmail.com
+                <a href={`mailto:${email}`} className="underline">
+                  {email}
                 </a>
               </p>
-              <p>(85)98810-6474</p>
+              <p>{phone}</p>
             </address>
             <div className="flex w-[127px] shrink-0 flex-col gap-2 text-xl font-bold">
               <ExternalLink className="gap-[7px]">Facebook</ExternalLink>

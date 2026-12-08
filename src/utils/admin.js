@@ -13,8 +13,6 @@ export const formatTime = (time) => {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
-export const variantsStock = (product) => product.variants.reduce((sum, variant) => sum + variant.stock, 0)
-
 // Preço de venda de verdade: o promocional, quando existe e é menor.
 export const effectivePrice = (variant) => (variant.promoPrice && variant.promoPrice < variant.price ? variant.promoPrice : variant.price)
 
