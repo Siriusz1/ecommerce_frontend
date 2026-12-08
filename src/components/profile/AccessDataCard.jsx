@@ -16,6 +16,9 @@ const EMPTY_PASSWORDS = { current: '', next: '', confirm: '' }
 export default function AccessDataCard({ profile, onProfileChange }) {
   const { user, updateUser, signOut } = useAuth()
   const [status, setStatus] = useState('')
+  // Falha de servidor ao salvar (rede fora, 500). Separada dos erros de campo: não
+  // pertence a nenhum deles, então aparece embaixo dos dois painéis.
+  const [failure, setFailure] = useState('')
 
   // --- E-mail ---
   const [emailOpen, setEmailOpen] = useState(false)
@@ -27,11 +30,13 @@ export default function AccessDataCard({ profile, onProfileChange }) {
     setEmails(EMPTY_EMAIL) // fechar descarta o que foi digitado; abrir começa limpo
     setEmailErrors({})
     setStatus('')
+    setFailure('')
   }
 
   const setEmailField = (field, value) => {
     setEmails((current) => ({ ...current, [field]: value }))
     setEmailErrors((current) => ({ ...current, [field]: undefined }))
+    setFailure('')
   }
 
   const handleEmailSubmit = async (event) => {
@@ -52,7 +57,10 @@ export default function AccessDataCard({ profile, onProfileChange }) {
     if (!result.ok) {
       if (result.reason === 'WRONG_PASSWORD') return setEmailErrors({ password: messages.currentPasswordWrong })
       if (result.reason === 'EMAIL_TAKEN') return setEmailErrors({ next: messages.emailTaken })
-      return signOut()
+      // Conta que sumiu no servidor: a sessão não vale mais. Falha de rede/servidor
+      // não pode deslogar — o signOut ainda derrubaria a sessão válida no servidor.
+      if (result.reason === 'NOT_FOUND') return signOut()
+      return setFailure(messages.saveFailed)
     }
     onProfileChange(result.profile)
     // O e-mail é a chave da sessão: sem atualizá-lo, a próxima consulta do perfil não encontraria o usuário.
@@ -71,11 +79,13 @@ export default function AccessDataCard({ profile, onProfileChange }) {
     setPasswords(EMPTY_PASSWORDS)
     setPasswordErrors({})
     setStatus('')
+    setFailure('')
   }
 
   const setPassword = (field, value) => {
     setPasswords((current) => ({ ...current, [field]: value }))
     setPasswordErrors((current) => ({ ...current, [field]: undefined }))
+    setFailure('')
   }
 
   const handlePasswordSubmit = async (event) => {
@@ -94,7 +104,8 @@ export default function AccessDataCard({ profile, onProfileChange }) {
     })
     if (!result.ok) {
       if (result.reason === 'WRONG_PASSWORD') return setPasswordErrors({ current: messages.currentPasswordWrong })
-      return signOut()
+      if (result.reason === 'NOT_FOUND') return signOut()
+      return setFailure(messages.saveFailed)
     }
     togglePassword() // fecha o painel e limpa os campos
     setStatus('Senha alterada.')
@@ -202,6 +213,14 @@ export default function AccessDataCard({ profile, onProfileChange }) {
           </ExpandableField>
         </form>
       </div>
+
+      {/* Visível (ao contrário do status): a falha não pertence a nenhum campo, e sem
+          isto a pessoa acharia que a troca foi salva. */}
+      {failure && (
+        <p role="alert" className="mt-4 text-base font-semibold text-error">
+          {failure}
+        </p>
+      )}
 
       {/* Aviso para leitores de tela: ao salvar, o painel fecha e nada mais indica que deu certo. */}
       <p role="status" className="sr-only">

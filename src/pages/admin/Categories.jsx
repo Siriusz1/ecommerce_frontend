@@ -33,10 +33,17 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
 function AddForm({ label, onAdd, placeholder = 'Ex: Mãos', className = '', autoFocus = false }) {
   const [value, setValue] = useState('')
   const [error, setError] = useState()
+  const [sending, setSending] = useState(false)
 
   const submit = async (event) => {
     event.preventDefault()
+    // Enquanto a criação está em curso a lista ainda não recarregou (checkName em adminStore lê o
+    // cache do cliente), então o segundo clique criaria o item de novo — e o aviso de nome repetido
+    // apareceria para o item que a própria pessoa acabou de criar.
+    if (sending) return
+    setSending(true)
     const result = await onAdd(value)
+    setSending(false)
     if (result.ok) {
       setValue('')
       setError(undefined)
@@ -60,7 +67,8 @@ function AddForm({ label, onAdd, placeholder = 'Ex: Mãos', className = '', auto
           className={`${fieldClass} h-12 flex-1 font-normal ${error ? 'border-error' : ''}`}
         />
         {/* Sempre na cor de ação (Figma): com o campo vazio, o clique mostra "Digite um nome." */}
-        <Button type="submit" icon={plusWhite}>
+        {/* `disabled` só durante a criação em curso: sem ele, um segundo clique mandaria o mesmo nome de novo. */}
+        <Button type="submit" icon={plusWhite} disabled={sending}>
           Adicionar
         </Button>
       </div>

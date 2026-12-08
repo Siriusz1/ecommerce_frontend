@@ -15,6 +15,9 @@ export default function PersonalDataCard({ profile, onProfileChange }) {
   const [values, setValues] = useState({ name: '', phone: '' })
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('')
+  // Falha de servidor ao salvar. Separada de `errors` de proposito: não pertence a
+  // nenhum campo, então aparece ao lado do botão e não como erro de digitação.
+  const [failure, setFailure] = useState('')
 
   // O lápis alterna entre ver e editar. Ao começar a editar, o campo mostra o valor completo (sem máscara);
   // ao cancelar, o que foi digitado é descartado.
@@ -23,6 +26,7 @@ export default function PersonalDataCard({ profile, onProfileChange }) {
     setEditing((current) => ({ ...current, [field]: starting }))
     setErrors((current) => ({ ...current, [field]: undefined }))
     setStatus('')
+    setFailure('')
     if (starting) {
       const initial = field === 'phone' ? formatPhone(profile.phone) : profile.name
       setValues((current) => ({ ...current, [field]: initial }))
@@ -32,6 +36,7 @@ export default function PersonalDataCard({ profile, onProfileChange }) {
   const setValue = (field, value) => {
     setValues((current) => ({ ...current, [field]: value }))
     setErrors((current) => ({ ...current, [field]: undefined }))
+    setFailure('')
   }
 
   // Só entra em `changes` o campo que está em edição E mudou de verdade: é isso que habilita o botão.
@@ -55,9 +60,13 @@ export default function PersonalDataCard({ profile, onProfileChange }) {
 
     const result = await updateProfile({ id: user.id, changes })
     if (!result.ok) {
-      signOut() // o usuário deixou de existir no servidor: sessão inválida
-      return
+      // Só a conta que sumiu no servidor justifica sair: a sessão não vale mais.
+      // Qualquer outra falha (rede fora, 500) não pode deslogar — e o signOut ainda
+      // fecha a sessão no servidor, derrubando uma sessão que continuava válida.
+      if (result.reason === 'NOT_FOUND') return signOut()
+      return setFailure(messages.saveFailed)
     }
+    setFailure('')
     onProfileChange(result.profile)
     // O Header mostra o primeiro nome, então precisa saber do novo nome.
     if (changes.name) updateUser({ name: changes.name })
@@ -106,6 +115,13 @@ export default function PersonalDataCard({ profile, onProfileChange }) {
         </div>
 
         <div className="mt-8 flex items-center justify-end gap-4">
+          {/* Visível (ao contrário do status): a falha não é erro de campo, e sem isto
+              a pessoa acharia que salvou. */}
+          {failure && (
+            <p role="alert" className="mr-auto text-base font-semibold text-error">
+              {failure}
+            </p>
+          )}
           {/* Aviso para leitores de tela: o botão volta a ficar cinza e nada mais indica que salvou. */}
           <p role="status" className="sr-only">
             {status}

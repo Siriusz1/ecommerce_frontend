@@ -16,6 +16,7 @@ export default function NewGroupDialog({ onCreate, onCancel }) {
   const errorId = useId()
   const [name, setName] = useState('')
   const [error, setError] = useState()
+  const [sending, setSending] = useState(false)
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -24,7 +25,13 @@ export default function NewGroupDialog({ onCreate, onCancel }) {
 
   const submit = async (event) => {
     event.preventDefault()
+    // O modal só fecha quando a criação volta. Um segundo clique (ou um Enter repetido) antes disso
+    // criaria o grupo de novo — e o aviso de nome repetido apareceria para o grupo que a própria
+    // pessoa acabou de criar. checkName (adminStore) compara com o cache, que só recarrega no fim.
+    if (sending) return
+    setSending(true)
     const result = await onCreate(name)
+    setSending(false)
     if (!result.ok) setError(MESSAGES[result.reason] ?? result.message)
   }
 
@@ -97,7 +104,7 @@ export default function NewGroupDialog({ onCreate, onCancel }) {
           <Button type="button" variant="outline" onClick={onCancel}>
             Cancelar
           </Button>
-          <Button type="submit" icon={plusWhite}>
+          <Button type="submit" icon={plusWhite} disabled={sending}>
             Criar grupo
           </Button>
         </div>

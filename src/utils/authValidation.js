@@ -16,6 +16,9 @@ export const messages = {
   cpfInvalid: 'O CPF informado é inválido. Por favor, verifique os números e tente novamente.',
   cpfTaken: 'Este CPF já está cadastrado. Caso tenha esquecido sua senha, clique em “Não consigo iniciar a sessão”.',
   serverError: 'Não foi possível concluir o cadastro. Tente novamente em instantes.',
+  // Falha de rede/servidor ao salvar o perfil: não é erro de dado da pessoa, então
+  // não pode virar erro de campo (nem derrubar a sessão, que continua valendo).
+  saveFailed: 'Não foi possível salvar agora. Tente novamente em instantes.',
   phoneInvalid: 'Digite um telefone válido, com DDD.',
   currentPasswordEmpty: 'Digite a sua senha atual.',
   currentPasswordWrong: 'Senha atual incorreta. Por favor, tente novamente.',
